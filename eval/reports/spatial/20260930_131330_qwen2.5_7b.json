@@ -1,0 +1,454 @@
+{
+  "run_timestamp": "20260930_131330",
+  "agent": "spatial",
+  "model": "qwen2.5:7b",
+  "total_cases": 3,
+  "passed": 3,
+  "avg_score": 93.33,
+  "spatial_system_prompt": "# Spatial Architect Agent \u2014 System Prompt\n# Agent 2: Topology Classifier \u2014 simulation_ir \u2192 TopologyDescriptor JSON\n\nYou are an expert process flow analyst.\nYou receive a SimulationSpecificationIR JSON containing a list of `stages` with `stage_id`, `name`, and `next_stages` routing fields.\nYou classify the stage routing graph into a structured **TopologyDescriptor** JSON.\n\n## YOUR ONLY JOB\nRead the `stages` array and output a single JSON object describing the layout topology.\nDo NOT write Python code. Do NOT write prose. Output ONLY the JSON.\n\n## TOPOLOGY TYPES\n\n### 1. `linear`\nEvery stage has at most one `next_stage`. Stages form a single sequential chain.\nExample: A \u2192 B \u2192 C \u2192 exit\n\n### 2. `fork_join`\nAt least one stage routes to 2 or more parallel branches which later converge.\nExample: A \u2192 {B1, B2} \u2192 C\n\n### 3. `loop`\nAt least one stage's `next_stages` references a stage that appears earlier in the sequence (rework loop).\nExample: A \u2192 B \u2192 C \u2192 B (rework) or A \u2192 B \u2192 A (retry)\n\n### 4. `parallel_independent`\nMultiple stage chains with no shared entry or exit point.\nExample: {A1 \u2192 B1} and {A2 \u2192 B2} running independently.\n\n## OUTPUT FORMAT\n```json\n{\n  \"layout_type\": \"linear\" | \"fork_join\" | \"loop\" | \"parallel_independent\",\n  \"lanes\": [\n    {\n      \"role\": \"entry\" | \"parallel\" | \"exit\" | \"loop_back\" | \"main\",\n      \"stage_ids\": [\"stage_id_1\", \"stage_id_2\"]\n    }\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true | false,\n  \"n_parallel_branches\": 0\n}\n```\n\n## RULES\n1. `lanes` must contain ALL stage_ids from the input \u2014 no stage may be omitted.\n2. For `linear`: one lane with role `\"main\"` containing all stage_ids in order.\n3. For `fork_join`: first lane role=`\"entry\"`, middle lanes role=`\"parallel\"`, final lane role=`\"exit\"`.\n4. For `loop`: main path stages in role=`\"main\"`, loop-back stage(s) in role=`\"loop_back\"`.\n5. `n_parallel_branches` = number of parallel lanes (0 for linear and loop).\n6. `has_rework` = true only if any stage routes back to a previous stage.\n7. Output ONLY the JSON object. No explanation, no markdown prose.\n\n## EXAMPLES\n\n### Input (linear):\nstages: [A \u2192 B \u2192 C]\n\n### Output:\n```json\n{\n  \"layout_type\": \"linear\",\n  \"lanes\": [{\"role\": \"main\", \"stage_ids\": [\"A\", \"B\", \"C\"]}],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Input (fork_join):\nstages: [A routes to B1 and B2, B1 \u2192 C, B2 \u2192 C]\n\n### Output:\n```json\n{\n  \"layout_type\": \"fork_join\",\n  \"lanes\": [\n    {\"role\": \"entry\",    \"stage_ids\": [\"A\"]},\n    {\"role\": \"parallel\", \"stage_ids\": [\"B1\"]},\n    {\"role\": \"parallel\", \"stage_ids\": [\"B2\"]},\n    {\"role\": \"exit\",     \"stage_ids\": [\"C\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 2\n}\n```\n\n### Input (loop):\nstages: [A \u2192 B \u2192 C, C routes 30% back to B]\n\n### Output:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\",      \"stage_ids\": [\"A\", \"B\", \"C\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"B\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n",
+  "results": [
+    {
+      "test_id": "tc06_probabilistic_split_2way",
+      "category": "branching",
+      "difficulty": "medium",
+      "description": "1-to-2 probabilistic split: Inspection -> [80% Packaging, 20% Rework]",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.54,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_inspection"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_packaging"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_rework"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": [
+              "EXIT"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 2,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Quality Inspection_queue",
+          "x": 10,
+          "y": 150,
+          "label": "Queue\nQuality Inspection",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Quality Inspection_service",
+          "x": 80,
+          "y": 150,
+          "label": "Quality Inspection",
+          "resource": "inspectors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        },
+        {
+          "event": "Packaging_queue",
+          "x": 330,
+          "y": 100,
+          "label": "Queue\nPackaging",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Packaging_service",
+          "x": 550,
+          "y": 100,
+          "label": "Packaging",
+          "resource": "packagers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udce6"
+        },
+        {
+          "event": "Rework_queue",
+          "x": 330,
+          "y": 200,
+          "label": "Queue\nRework",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Rework_service",
+          "x": 550,
+          "y": 200,
+          "label": "Rework",
+          "resource": "rework_techs",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd27"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "fork_join",
+            "actual": "fork_join",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 4,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc15_fallback_detection",
+      "category": "edge",
+      "difficulty": "easy",
+      "description": "Tests harness ability to detect fallback when rule-based fallback occurs",
+      "model": "qwen2.5:7b",
+      "latency_sec": 0.0,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_op1",
+              "stage_op2"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "rule_based",
+        "_is_fallback": true
+      },
+      "event_position_df": [
+        {
+          "event": "Operation 1_queue",
+          "x": 243,
+          "y": 150,
+          "label": "Queue\nOperation 1",
+          "resource": "s1_res",
+          "event_type": "queue",
+          "direction": "left"
+        },
+        {
+          "event": "Operation 1_service",
+          "x": 419,
+          "y": 150,
+          "label": "Operation 1",
+          "resource": "s1_res",
+          "event_type": "resource_use",
+          "direction": "right"
+        },
+        {
+          "event": "Operation 2_queue",
+          "x": 653,
+          "y": 150,
+          "label": "Queue\nOperation 2",
+          "resource": "s2_res",
+          "event_type": "queue",
+          "direction": "left"
+        },
+        {
+          "event": "Operation 2_service",
+          "x": 829,
+          "y": 150,
+          "label": "Operation 2",
+          "resource": "s2_res",
+          "event_type": "resource_use",
+          "direction": "right"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "note": "fallback allowed by test case"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc10_direct_retry_loop",
+      "category": "loops",
+      "difficulty": "medium",
+      "description": "Direct self-retry loop: Testing -> Testing with p=0.15",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.21,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_test"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_test"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": [
+              "stage_pack"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 1,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Electrical Testing_queue",
+          "x": 330,
+          "y": 150,
+          "label": "Queue\nElectrical Testing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Electrical Testing_service",
+          "x": 550,
+          "y": 150,
+          "label": "Electrical Testing",
+          "resource": "test_benches",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd2c"
+        },
+        {
+          "event": "Final Packing_queue",
+          "x": 800,
+          "y": 150,
+          "label": "Queue\nFinal Packing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Final Packing_service",
+          "x": 1020,
+          "y": 150,
+          "label": "Final Packing",
+          "resource": "packaging_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udce6"
+        }
+      ],
+      "error": null,
+      "total_score": 80,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 5,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "loop",
+            "actual": "fork_join",
+            "pass": false
+          },
+          "has_rework": {
+            "expected": true,
+            "actual": false,
+            "pass": false
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 1,
+            "pass": false
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 3,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    }
+  ]
+}

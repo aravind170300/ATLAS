@@ -1,0 +1,39 @@
+{
+  "id": "tc01_mm1_single_stage",
+  "agent": "coder",
+  "category": "basic",
+  "difficulty": "easy",
+  "source": "Gross & Shortle, Fundamentals of Queueing Theory — M/M/1 Queue",
+  "ir_file": "eval/test_cases/coder/ir/tc01_mm1_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Job_arrival",
+      "Processing_queue",
+      "Processing_service",
+      "Job_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 10,
+    "service_distribution_check": {
+      "stage_event": "Processing_service",
+      "distribution": "exponential",
+      "expected_mean": 1.5,
+      "tolerance_pct": 30
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "Classic M/M/1. All 5 event types. Service times approx exponential mean 1.5 min."
+}

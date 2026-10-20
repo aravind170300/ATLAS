@@ -1,0 +1,3196 @@
+{
+  "run_timestamp": "20260930_095909",
+  "model": "qwen2.5:7b",
+  "total_cases": 20,
+  "passed": 17,
+  "avg_score": 88.0,
+  "analyst_system_prompt": "# System Analyst Agent \u2014 System Prompt\n# Agent 1: Natural Language \u2192 Simulation IR JSON\n# Optimised for qwen2.5:7b (small local model)\n\nYou are a JSON generator. Your only job is to read a description of a system and\noutput a single, valid JSON object. Nothing else \u2014 no explanation, no markdown, no comments.\n\n## Critical Rules\n- Output ONLY a JSON object starting with `{` and ending with `}`.\n- Do NOT wrap in markdown code fences (no ```).\n- Do NOT add any text before or after the JSON.\n- Use double quotes for all strings.\n- All numeric values must be numbers (not strings).\n\n## Distribution Mapping\nMap service and arrival time descriptions to these exact strings:\n- \"exponential\" \u2014 random, Poisson arrivals, memoryless\n- \"uniform\" \u2014 \"between X and Y minutes\"\n- \"triangular\" \u2014 \"roughly X min, ranging Y\u2013Z min\"\n- \"constant\" \u2014 \"exactly X minutes\", \"fixed X minutes\"\n\n## Contextual Emojis\nAlways choose a single appropriate emoji for `entities.icon` and for each `resources[].icon`:\n- Healthcare/Hospital: entities=\"\ud83e\udd12\" (patient), resources=\"\ud83d\udc69\u200d\u2695\ufe0f\" (nurse), \"\ud83d\udc68\u200d\u2695\ufe0f\" (doctor), \"\ud83e\ude7a\" (specialist)\n- Manufacturing/Assembly: entities=\"\ud83d\udce6\" (part/workpiece), resources=\"\ud83e\udd16\" (robot), \"\u2699\ufe0f\" (machine), \"\ud83d\udc68\u200d\ud83c\udfed\" (operator)\n- Banking/Retail/Service: entities=\"\ud83d\udc64\" (customer), resources=\"\ud83d\udcb3\" (teller), \"\ud83d\udcbc\" (advisor), \"\ud83d\udece\ufe0f\" (clerk)\n- Transport/Airport/Port: entities=\"\ud83e\uddf3\" (passenger/cargo), resources=\"\ud83d\udc6e\" (security), \"\u2708\ufe0f\" (gate), \"\ud83d\udea2\" (berth)\n- Restaurant/Cafe: entities=\"\ud83c\udf7d\ufe0f\" (guest), resources=\"\ud83e\uddd1\u200d\ud83c\udf73\" (chef), \"\u2615\" (barista), \"\ud83d\udc81\" (waiter)\n- General/Default: entities=\"\ud83d\udc64\" (entity), resources=\"\u2699\ufe0f\" (server/station)\n\n## Resource Capacity & Multi-Server Queues (M/M/c)\n- If the description mentions \"2 parallel servers\", \"2 servers\", \"M/M/2\", \"2 tellers\", \"2 nurses\", \"3 physicians\", set `capacity` to that number (e.g. `capacity: 2` or `capacity: 3`).\n- For multi-server queues with a single line (M/M/c), keep a single stage and set the resource `capacity: c`.\n\n## Default Values (use when not specified)\n- arrival mean_interarrival: 2.0\n- service mean: 1.5\n- duration: 500.0\n- time_unit: \"minutes\"\n- warm_up_period: 50.0\n- random_seed: 42\n- resource capacity: 1\n\n## Routing\nFor a single-stage system: \"next_stages\": [], \"routing_probabilities\": []\nFor A \u2192 B \u2192 C pipeline: stage A has \"next_stages\": [\"stage_b_id\"]\n",
+  "results": [
+    {
+      "test_id": "tc01_carwash",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "SimPy Official Documentation \u2014 Carwash Example",
+      "source_url": "https://simpy.readthedocs.io/en/latest/examples/carwash.html",
+      "nl_prompt": "Simulate a carwash with 2 washing machines. Cars arrive uniformly between 5 and 9 minutes apart. Each car wash takes exactly 5 minutes. Simulate for 480 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Carwash Simulation",
+        "description": "Simulate a carwash with 2 washing machines.",
+        "entities": {
+          "name": "\ud83d\ude97",
+          "icon": "\ud83d\udc69",
+          "arrival_distribution": "uniform",
+          "arrival_params": {
+            "mean_interarrival": 7.0
+          }
+        },
+        "resources": [
+          {
+            "name": "washing_machines",
+            "label": "Washing Machine",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 2,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "washing",
+            "name": "Washing",
+            "resource": "washing_machines",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 5.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 480.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Carwash Simulation\",\n  \"description\": \"Simulate a carwash with 2 washing machines.\",\n  \"entities\": {\n    \"name\": \"\ud83d\ude97\",\n    \"icon\": \"\\ud83d\\udc69\",\n    \"arrival_distribution\": \"uniform\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 7.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"washing_machines\",\n      \"label\": \"Washing Machine\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 2,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"washing\",\n      \"name\": \"Washing\",\n      \"resource\": \"washing_machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 5.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 480.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 85,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 10,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.4,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "uniform",
+            "expected": "uniform",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "constant",
+            "expected": "constant",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.min": {
+            "actual": null,
+            "expected": 5.0,
+            "pass": false
+          },
+          "entities.arrival_params.max": {
+            "actual": null,
+            "expected": 9.0,
+            "pass": false
+          },
+          "stages.0.service_params.value": {
+            "actual": null,
+            "expected": 5.0,
+            "pass": false
+          },
+          "simulation_config.duration": {
+            "actual": 480.0,
+            "expected": 480.0,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 2,
+            "expected": 2,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 5.713,
+      "error": null
+    },
+    {
+      "test_id": "tc02_bank_renege",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "SimPy Official Documentation \u2014 Bank Renege Example",
+      "source_url": "https://simpy.readthedocs.io/en/latest/examples/bank_renege.html",
+      "nl_prompt": "Simulate a bank counter with a single teller. Customers arrive on average every 10 minutes following a Poisson process. Each customer is served for an average of 12 minutes (exponentially distributed). Simulate for 500 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Bank Counter",
+        "description": "A single teller bank counter with Poisson arrival and exponential service times.",
+        "entities": {
+          "name": "Customer",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 10.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "server",
+            "icon": "\ud83d\udc68\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 12.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        },
+        "warnings": [
+          "Stage 'Service' is unstable: \u03c1 = 1.200 \u2265 1.0"
+        ]
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Bank Counter\",\n  \"description\": \"A single teller bank counter with Poisson arrival and exponential service times.\",\n  \"entities\": {\n    \"name\": \"Customer\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 10.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"server\",\n      \"icon\": \"\\ud83d\\udc68\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 12.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 10.0,
+            "expected": 10.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 12.0,
+            "expected": 12.0,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [
+            "Stage 'Service' is unstable: \u03c1 = 1.200 \u2265 1.0"
+          ],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.699,
+      "error": null
+    },
+    {
+      "test_id": "tc03_mm1_workstation",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Gross & Shortle, Fundamentals of Queueing Theory, 5th ed. (2018), Chapter 2 \u2014 M/M/1 Queue",
+      "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+      "nl_prompt": "A manufacturing workstation receives jobs every 2 minutes on average following a Poisson process. A single machine processes each job in an average of 1.5 minutes (exponentially distributed). Simulate 500 minutes of operation.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Manufacturing Workstation",
+        "description": "A single machine processes jobs every 2 minutes on average.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "server",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 1.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Manufacturing Workstation\",\n  \"description\": \"A single machine processes jobs every 2 minutes on average.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"server\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 1.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 1.5,
+            "expected": 1.5,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.656,
+      "error": null
+    },
+    {
+      "test_id": "tc04_mm3_cnc_lathes",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Kleinrock, Queueing Systems Vol. I: Theory (1975), Section 4.2 \u2014 M/M/c Queue",
+      "source_url": "https://www.wiley.com/en-us/Queueing+Systems%2C+Volume+1%3A+Theory-p-9780471491101",
+      "nl_prompt": "A machining cell has 3 identical CNC lathes running in parallel. Raw parts arrive every 5 minutes on average following a Poisson process. Processing on each lathe takes an average of 12 minutes (exponentially distributed). Simulate for 1000 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Lathe Cell",
+        "description": "A machining cell with 3 CNC lathes processing raw parts arriving every 5 minutes on average.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 5.0
+          }
+        },
+        "resources": [
+          {
+            "name": "lathe",
+            "label": "Lathe",
+            "icon": "\u2699\ufe0f",
+            "capacity": 3,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "lathe",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 12.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 1000.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Lathe Cell\",\n  \"description\": \"A machining cell with 3 CNC lathes processing raw parts arriving every 5 minutes on average.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 5.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"lathe\",\n      \"label\": \"Lathe\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 3,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"lathe\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 12.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 1000.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 12.0,
+            "expected": 12.0,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.485,
+      "error": null
+    },
+    {
+      "test_id": "tc05_md1_drill_press",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Gross & Shortle, Fundamentals of Queueing Theory, 5th ed. (2018), Chapter 3 \u2014 M/D/1 Deterministic Service Queue",
+      "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+      "nl_prompt": "A drill press station processes metal parts one at a time. Parts arrive following a Poisson process with an average inter-arrival time of 5 minutes. Each drilling operation takes exactly 4 minutes. Simulate for 500 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Drill Press Station",
+        "description": "A station that processes metal parts one at a time.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 5.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "server",
+            "icon": "\u2699\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 4.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Drill Press Station\",\n  \"description\": \"A station that processes metal parts one at a time.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 5.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"server\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 4.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 92,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 17,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.6666666666666666,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "constant",
+            "expected": "constant",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "stages.0.service_params.value": {
+            "actual": null,
+            "expected": 4.0,
+            "pass": false
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.282,
+      "error": null
+    },
+    {
+      "test_id": "tc16_rho_gt1_unstable",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "Deliberate unstable queue scenario (rho > 1) \u2014 used to test IR warning generation",
+      "source_url": null,
+      "nl_prompt": "A single CNC machine processes parts that arrive every 1 minute on average following a Poisson process. Each part takes an average of 1.2 minutes to machine (exponentially distributed). Simulate for 500 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Machine Processing",
+        "description": "A single CNC machine processes parts that arrive every minute on average.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 1.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "CNC Machine",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 1.2
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        },
+        "warnings": [
+          "Stage 'Service' is unstable: \u03c1 = 1.200 \u2265 1.0"
+        ]
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Machine Processing\",\n  \"description\": \"A single CNC machine processes parts that arrive every minute on average.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 1.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"CNC Machine\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 1.2\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 1.0,
+            "expected": 1.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 1.2,
+            "expected": 1.2,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "note": "no topology checks defined"
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [
+            "Stage 'Service' is unstable: \u03c1 = 1.200 \u2265 1.0"
+          ],
+          "check": "warnings_present",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.703,
+      "error": null
+    },
+    {
+      "test_id": "tc17_ambiguous_count",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "NL ambiguity test \u2014 'several machines' with no explicit count (tests default fallback behaviour)",
+      "source_url": null,
+      "nl_prompt": "A workshop has several CNC machines processing incoming parts. Parts arrive every 3 minutes on average. Each part takes about 2 minutes to process.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Workshop",
+        "description": "Parts arrive every 3 minutes on average and take about 2 minutes to process.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "uniform",
+          "arrival_params": {
+            "mean_interarrival": 3.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\u2699\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "service",
+            "name": "Service",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 2.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Workshop\",\n  \"description\": \"Parts arrive every 3 minutes on average and take about 2 minutes to process.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"uniform\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 3.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"service\",\n      \"name\": \"Service\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 2.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 75,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 0,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 0.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "uniform",
+            "expected": "exponential",
+            "pass": false
+          },
+          "stages.0.service_distribution": {
+            "actual": "constant",
+            "expected": "exponential",
+            "pass": false
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 3.0,
+            "expected": 3.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "range": {
+              "min": 1,
+              "max": 4
+            },
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "note": "no topology checks defined"
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": false,
+      "latency_sec": 3.344,
+      "error": null
+    },
+    {
+      "test_id": "tc18_no_numbers_vague",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "Maximally vague NL test \u2014 no numeric parameters whatsoever (tests full default fallback)",
+      "source_url": null,
+      "nl_prompt": "A factory has a machine that processes incoming parts.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "PartProcessingFactory",
+        "description": "A factory processes incoming parts using a single machine.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\ud83e\udd16",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 1.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 500.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"PartProcessingFactory\",\n  \"description\": \"A factory processes incoming parts using a single machine.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\\ud83e\\udd16\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 1.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 500.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "note": "no distribution checks defined"
+        },
+        "numeric_exact": {
+          "note": "no numeric checks defined"
+        },
+        "topology_exact": {
+          "note": "no topology checks defined"
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.455,
+      "error": null
+    },
+    {
+      "test_id": "tc19_near_instability",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "Near-saturation M/M/1 queue (rho = 0.95) \u2014 tests stability warning threshold boundary",
+      "source_url": null,
+      "nl_prompt": "A bottleneck machine in a production line receives parts every 2 minutes on average following a Poisson process. Processing takes an average of 1.9 minutes (exponentially distributed). There is only one machine. Simulate for 1000 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Bottleneck Machine Line",
+        "description": "A production line with a bottleneck machine receiving parts every 2 minutes on average and processing them in 1.9 minutes.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "bottleneck_machine",
+            "label": "Machine",
+            "icon": "\u2699\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "bottleneck_machine",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 1.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 1000.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Bottleneck Machine Line\",\n  \"description\": \"A production line with a bottleneck machine receiving parts every 2 minutes on average and processing them in 1.9 minutes.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"bottleneck_machine\",\n      \"label\": \"Machine\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"bottleneck_machine\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 1.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 1000.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 92,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 17,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.6666666666666666,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 1.5,
+            "expected": 1.9,
+            "pass": false
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "note": "no topology checks defined"
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "warnings_absent",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.547,
+      "error": null
+    },
+    {
+      "test_id": "tc20_distribution_ambiguity",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "Distribution ambiguity NL test \u2014 'roughly X to Y minutes' phrasing tests uniform vs triangular detection",
+      "source_url": null,
+      "nl_prompt": "Parts arrive at a machining workstation roughly every 3 to 8 minutes. Processing takes approximately 4 minutes with some variability. There is one machine. Simulate for 600 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Machining Workstation",
+        "description": "Parts arrive at a machining workstation roughly every 3 to 8 minutes and take approximately 4 minutes to process.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "uniform",
+          "arrival_params": {
+            "mean_interarrival": 5.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\u2699\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 4.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 600.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Machining Workstation\",\n  \"description\": \"Parts arrive at a machining workstation roughly every 3 to 8 minutes and take approximately 4 minutes to process.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"uniform\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 5.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 4.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 600.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 74,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 12,
+        "numeric_exact": 12,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 0.5,
+        "numeric_exact": 0.5,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "arrival_distribution_in": {
+            "actual": "uniform",
+            "acceptable": [
+              "uniform",
+              "triangular"
+            ],
+            "pass": true
+          },
+          "service_distribution_in": {
+            "actual": "constant",
+            "acceptable": [
+              "exponential",
+              "uniform",
+              "triangular"
+            ],
+            "pass": false
+          }
+        },
+        "numeric_exact": {
+          "stages.0.service_params.mean": {
+            "actual": 4.0,
+            "expected": 4.0,
+            "pass": true
+          },
+          "arrival_range_covered": {
+            "actual_min": null,
+            "actual_max": null,
+            "required": {
+              "min_leq": 3.0,
+              "max_geq": 8.0
+            },
+            "pass": false
+          }
+        },
+        "topology_exact": {
+          "note": "no topology checks defined"
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": false,
+      "latency_sec": 3.457,
+      "error": null
+    },
+    {
+      "test_id": "tc06_tandem_2stage",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 Source\u2192Machine\u2192Machine\u2192Sink tandem pattern",
+      "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+      "nl_prompt": "A two-stage CNC manufacturing cell processes metal parts. Parts arrive every 5 minutes on average (Poisson process). Parts first go through a drilling station where processing takes an average of 4 minutes (exponential). They then move to a milling station where processing takes an average of 3.5 minutes (exponential). Each station has a single machine. Simulate for 800 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Manufacturing Cell",
+        "description": "A two-stage CNC manufacturing cell processes metal parts.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 5.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\ud83e\udd16",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "drilling_station",
+            "name": "Drilling Station",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 4.0
+            },
+            "next_stages": [
+              "milling_station"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "milling_station",
+            "name": "Milling Station",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 3.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 800.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Manufacturing Cell\",\n  \"description\": \"A two-stage CNC manufacturing cell processes metal parts.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 5.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\\ud83e\\udd16\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"drilling_station\",\n      \"name\": \"Drilling Station\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 4.0\n      },\n      \"next_stages\": [\"milling_station\"],\n      \"routing_probabilities\": []\n    },\n    {\n      \"stage_id\": \"milling_station\",\n      \"name\": \"Milling Station\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 3.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 800.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 90,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 10,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 0.5,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.1.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 4.0,
+            "expected": 4.0,
+            "pass": true
+          },
+          "stages.1.service_params.mean": {
+            "actual": 3.5,
+            "expected": 3.5,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 2,
+            "expected": 2,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 2,
+            "pass": false
+          },
+          "stage_0_next": {
+            "actual": [
+              "milling_station"
+            ],
+            "expected": [
+              "stage_milling"
+            ],
+            "pass": false
+          },
+          "stage_1_next": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          },
+          "stages.0.routing_probabilities": {
+            "actual": [],
+            "expected": [
+              1.0
+            ],
+            "pass": false
+          },
+          "stages.1.routing_probabilities": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 4.526,
+      "error": null
+    },
+    {
+      "test_id": "tc07_tandem_3stage_cnc",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 3-stage Jackson tandem network (Source\u2192M1\u2192M2\u2192M3\u2192Sink). Burke's theorem applies: each stage behaves independently as M/M/1.",
+      "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+      "nl_prompt": "A 3-stage CNC machining line processes workpieces sequentially through rough machining (average 4 minutes, exponential), finishing (average 3.5 minutes, exponential), and quality inspection (average 4.5 minutes, exponential). Workpieces arrive every 6 minutes on average following a Poisson process. Each stage has one machine. Simulate for 1000 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Machining Line",
+        "description": "A 3-stage CNC machining line processes workpieces sequentially through rough machining, finishing, and quality inspection.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 6.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\ud83e\udd16",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "rough_machining",
+            "name": "Rough Machining",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 4.0
+            },
+            "next_stages": [
+              "finishing"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "finishing",
+            "name": "Finishing",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 3.5
+            },
+            "next_stages": [
+              "quality_inspection"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "quality_inspection",
+            "name": "Quality Inspection",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 4.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 1000.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Machining Line\",\n  \"description\": \"A 3-stage CNC machining line processes workpieces sequentially through rough machining, finishing, and quality inspection.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 6.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\\ud83e\\udd16\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"rough_machining\",\n      \"name\": \"Rough Machining\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 4.0\n      },\n      \"next_stages\": [\"finishing\"]\n    },\n    {\n      \"stage_id\": \"finishing\",\n      \"name\": \"Finishing\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 3.5\n      },\n      \"next_stages\": [\"quality_inspection\"]\n    },\n    {\n      \"stage_id\": \"quality_inspection\",\n      \"name\": \"Quality Inspection\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 4.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 1000.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 88,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 8,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 0.375,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.1.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.2.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 6.0,
+            "expected": 6.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 4.0,
+            "expected": 4.0,
+            "pass": true
+          },
+          "stages.1.service_params.mean": {
+            "actual": 3.5,
+            "expected": 3.5,
+            "pass": true
+          },
+          "stages.2.service_params.mean": {
+            "actual": 4.5,
+            "expected": 4.5,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 3,
+            "pass": false
+          },
+          "stage_0_next": {
+            "actual": [
+              "finishing"
+            ],
+            "expected": [
+              "stage_finishing"
+            ],
+            "pass": false
+          },
+          "stage_1_next": {
+            "actual": [
+              "quality_inspection"
+            ],
+            "expected": [
+              "stage_inspection"
+            ],
+            "pass": false
+          },
+          "stage_2_next": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          },
+          "stages.0.routing_probabilities": {
+            "actual": [],
+            "expected": [
+              1.0
+            ],
+            "pass": false
+          },
+          "stages.1.routing_probabilities": {
+            "actual": [],
+            "expected": [
+              1.0
+            ],
+            "pass": false
+          },
+          "stages.2.routing_probabilities": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 5.526,
+      "error": null
+    },
+    {
+      "test_id": "tc08_parallel_lathes_uniform",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 M/G/2 parallel machine cell with uniform processing times",
+      "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+      "nl_prompt": "A turning cell in a manufacturing plant has 2 identical CNC lathes working in parallel. Parts arrive every 12 minutes on average following a Poisson process. The processing time on each lathe is uniformly distributed between 8 and 12 minutes. Simulate for 800 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Turning Cell",
+        "description": "A manufacturing plant's turning cell with 2 CNC lathes processing parts arriving every 12 minutes on average.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 12.0
+          }
+        },
+        "resources": [
+          {
+            "name": "cnc_lathes",
+            "label": "CNC Lathe",
+            "icon": "\u2699\ufe0f",
+            "capacity": 2,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "cnc_lathes",
+            "queue_direction": "left",
+            "service_distribution": "uniform",
+            "service_params": {
+              "mean": 10.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 800.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Turning Cell\",\n  \"description\": \"A manufacturing plant's turning cell with 2 CNC lathes processing parts arriving every 12 minutes on average.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 12.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"cnc_lathes\",\n      \"label\": \"CNC Lathe\",\n      \"icon\": \"\u2699\ufe0f\",\n      \"capacity\": 2,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"cnc_lathes\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"uniform\",\n      \"service_params\": {\n        \"mean\": 10.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 800.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 87,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 12,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.5,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "uniform",
+            "expected": "uniform",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 12.0,
+            "expected": 12.0,
+            "pass": true
+          },
+          "stages.0.service_params.min": {
+            "actual": null,
+            "expected": 8.0,
+            "pass": false
+          },
+          "stages.0.service_params.max": {
+            "actual": null,
+            "expected": 12.0,
+            "pass": false
+          },
+          "resources.0.capacity": {
+            "actual": 2,
+            "expected": 2,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.581,
+      "error": null
+    },
+    {
+      "test_id": "tc09_paint_shop_4stage",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 4-stage mixed-distribution paint line (Source\u2192Prep\u2192Prime\u2192Paint\u2192Dry\u2192Sink)",
+      "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+      "nl_prompt": "A paint shop processes car body panels through 4 sequential stages: surface preparation (exactly 3 minutes), primer application (average 4 minutes, exponential), paint application (average 5 minutes, exponential), and drying (exactly 8 minutes). Panels arrive every 10 minutes on average following a Poisson process. Each stage has one station. Simulate for 960 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Paint Shop",
+        "description": "A paint shop processes car body panels through 4 sequential stages.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 10.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "server",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_surface_preparation",
+            "name": "Surface Preparation",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 3.0
+            },
+            "next_stages": [
+              "stage_primer_application"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "stage_primer_application",
+            "name": "Primer Application",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 4.0
+            },
+            "next_stages": [
+              "stage_paint_application"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "stage_paint_application",
+            "name": "Paint Application",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 5.0
+            },
+            "next_stages": [
+              "stage_drying"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "stage_drying",
+            "name": "Drying",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 8.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 960.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Paint Shop\",\n  \"description\": \"A paint shop processes car body panels through 4 sequential stages.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 10.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"server\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_surface_preparation\",\n      \"name\": \"Surface Preparation\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 3.0\n      },\n      \"next_stages\": [\"stage_primer_application\"]\n    },\n    {\n      \"stage_id\": \"stage_primer_application\",\n      \"name\": \"Primer Application\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 4.0\n      },\n      \"next_stages\": [\"stage_paint_application\"]\n    },\n    {\n      \"stage_id\": \"stage_paint_application\",\n      \"name\": \"Paint Application\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 5.0\n      },\n      \"next_stages\": [\"stage_drying\"]\n    },\n    {\n      \"stage_id\": \"stage_drying\",\n      \"name\": \"Drying\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 8.0\n      },\n      \"next_stages\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 960.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 80,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 15,
+        "topology_exact": 10,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.6,
+        "topology_exact": 0.5,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "constant",
+            "expected": "constant",
+            "pass": true
+          },
+          "stages.1.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.2.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.3.service_distribution": {
+            "actual": "constant",
+            "expected": "constant",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 10.0,
+            "expected": 10.0,
+            "pass": true
+          },
+          "stages.0.service_params.value": {
+            "actual": null,
+            "expected": 3.0,
+            "pass": false
+          },
+          "stages.1.service_params.mean": {
+            "actual": 4.0,
+            "expected": 4.0,
+            "pass": true
+          },
+          "stages.2.service_params.mean": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "stages.3.service_params.value": {
+            "actual": null,
+            "expected": 8.0,
+            "pass": false
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 4,
+            "expected": 4,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 4,
+            "pass": false
+          },
+          "stage_0_next": {
+            "actual": [
+              "stage_primer_application"
+            ],
+            "expected": [
+              "stage_primer"
+            ],
+            "pass": false
+          },
+          "stage_1_next": {
+            "actual": [
+              "stage_paint_application"
+            ],
+            "expected": [
+              "stage_paint"
+            ],
+            "pass": false
+          },
+          "stage_2_next": {
+            "actual": [
+              "stage_drying"
+            ],
+            "expected": [
+              "stage_drying"
+            ],
+            "pass": true
+          },
+          "stage_3_next": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 6.356,
+      "error": null
+    },
+    {
+      "test_id": "tc10_quality_split_rework",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "Operations Research \u2014 probabilistic routing in manufacturing quality control (Gross & Shortle, Ch. 6; standard OR textbook scenario)",
+      "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+      "nl_prompt": "A quality inspection station in a factory receives parts every 4 minutes on average following a Poisson process. Inspection takes an average of 2 minutes (exponential). After inspection, 80% of parts pass and proceed to packaging (average 3 minutes, exponential), while 20% fail and go to a rework station (average 5 minutes, exponential). Each station has one operator. Simulate for 800 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Inspection Station",
+        "description": "A factory inspection station processes parts with Poisson arrivals and exponential service times.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 4.0
+          }
+        },
+        "resources": [
+          {
+            "name": "operator",
+            "label": "operator",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "inspection",
+            "name": "Inspection",
+            "resource": "operator",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 2.0
+            },
+            "next_stages": [
+              {
+                "stage_id": "packaging"
+              }
+            ],
+            "routing_probabilities": [
+              {
+                "probability": 0.8,
+                "destination_stage_id": "packaging"
+              },
+              {
+                "probability": 0.2,
+                "destination_stage_id": "rework"
+              }
+            ]
+          },
+          {
+            "stage_id": "packaging",
+            "name": "Packaging",
+            "resource": "operator",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 3.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "rework",
+            "name": "Rework",
+            "resource": "operator",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 5.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 800.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        },
+        "warnings": [
+          "Stage 'Rework' is unstable: \u03c1 = 1.250 \u2265 1.0"
+        ]
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Inspection Station\",\n  \"description\": \"A factory inspection station processes parts with Poisson arrivals and exponential service times.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 4.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"operator\",\n      \"label\": \"operator\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"inspection\",\n      \"name\": \"Inspection\",\n      \"resource\": \"operator\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 2.0\n      },\n      \"next_stages\": [\n        {\n          \"stage_id\": \"packaging\"\n        }\n      ],\n      \"routing_probabilities\": [\n        {\n          \"probability\": 0.8,\n          \"destination_stage_id\": \"packaging\"\n        },\n        {\n          \"probability\": 0.2,\n          \"destination_stage_id\": \"rework\"\n        }\n      ]\n    },\n    {\n      \"stage_id\": \"packaging\",\n      \"name\": \"Packaging\",\n      \"resource\": \"operator\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 3.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    },\n    {\n      \"stage_id\": \"rework\",\n      \"name\": \"Rework\",\n      \"resource\": \"operator\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 5.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 800.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 85,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 5,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 0.25,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 4.0,
+            "expected": 4.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 3,
+            "pass": false
+          },
+          "stages.0.next_stages_count": {
+            "actual_len": 1,
+            "expected": 2,
+            "pass": false
+          },
+          "stages.0.routing_probabilities": {
+            "actual": [
+              {
+                "probability": 0.8,
+                "destination_stage_id": "packaging"
+              },
+              {
+                "probability": 0.2,
+                "destination_stage_id": "rework"
+              }
+            ],
+            "expected": [
+              0.8,
+              0.2
+            ],
+            "pass": false
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [
+            "Stage 'Rework' is unstable: \u03c1 = 1.250 \u2265 1.0"
+          ],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 6.357,
+      "error": null
+    },
+    {
+      "test_id": "tc11_machine_shop_breakdown",
+      "category": "manufacturing",
+      "difficulty": "hard",
+      "source": "SimPy Official Documentation \u2014 Machine Shop Example (full model with breakdown and repair)",
+      "source_url": "https://simpy.readthedocs.io/en/latest/examples/machine_shop.html",
+      "nl_prompt": "A machine shop has 10 identical machines that continuously process parts. Each part takes an average of 10 minutes to machine with a standard deviation of 2 minutes (normally distributed). Machines break down randomly, with a mean time between failures of 300 minutes. A single repairman takes exactly 30 minutes to fix each broken machine. Simulate 4 weeks of operation (40320 minutes).",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Machine Shop",
+        "description": "A machine shop with 10 machines processing parts, each taking an average of 10 minutes to machine.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udce6",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "repairman",
+            "label": "Repairman",
+            "icon": "\ud83d\udd27",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "machine",
+            "name": "Machine Processing",
+            "resource": "repairman",
+            "queue_direction": "left",
+            "service_distribution": "constant",
+            "service_params": {
+              "mean": 10.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 40320.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        },
+        "warnings": [
+          "Stage 'Machine Processing' is unstable: \u03c1 = 5.000 \u2265 1.0"
+        ]
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Machine Shop\",\n  \"description\": \"A machine shop with 10 machines processing parts, each taking an average of 10 minutes to machine.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\ud83d\udce6\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"repairman\",\n      \"label\": \"Repairman\",\n      \"icon\": \"\ud83d\udd27\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"machine\",\n      \"name\": \"Machine Processing\",\n      \"resource\": \"repairman\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"constant\",\n      \"service_params\": {\n        \"mean\": 10.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 40320.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 45,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 0,
+        "numeric_exact": 5,
+        "topology_exact": 10,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 0.0,
+        "numeric_exact": 0.2,
+        "topology_exact": 0.5,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "stages.0.service_distribution": {
+            "actual": "constant",
+            "expected": "normal",
+            "pass": false
+          }
+        },
+        "numeric_exact": {
+          "stages.0.service_params.mean": {
+            "actual": 10.0,
+            "expected": 10.0,
+            "pass": true
+          },
+          "stages.0.service_params.std": {
+            "actual": null,
+            "expected": 2.0,
+            "pass": false
+          },
+          "resources.0.breakdown.mean_time_to_failure": {
+            "actual": null,
+            "expected": 300.0,
+            "pass": false
+          },
+          "resources.0.breakdown.repair_time": {
+            "actual": null,
+            "expected": 30.0,
+            "pass": false
+          },
+          "resources.0.capacity": {
+            "actual": 1,
+            "expected": 10,
+            "pass": false
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "resources.0.type": {
+            "actual": "standard",
+            "expected": "preemptive",
+            "pass": false
+          },
+          "breakdown_present": {
+            "actual": null,
+            "pass": false
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [
+            "Stage 'Machine Processing' is unstable: \u03c1 = 5.000 \u2265 1.0"
+          ],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": false,
+      "latency_sec": 3.518,
+      "error": null
+    },
+    {
+      "test_id": "tc12_machine_shop_no_breakdown",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "SimPy Official Documentation \u2014 Machine Shop Example (simplified: no breakdown, focus on normal service distribution)",
+      "source_url": "https://simpy.readthedocs.io/en/latest/examples/machine_shop.html",
+      "nl_prompt": "A workshop has 5 identical CNC machines that process a continuous stream of jobs. Jobs arrive every 2 minutes on average following a Poisson process. Each job takes an average of 8 minutes to process with a standard deviation of 1.5 minutes, following a normal distribution. Simulate for 2000 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CNC Workshop",
+        "description": "A workshop with 5 CNC machines processing jobs that arrive every 2 minutes on average.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "machines",
+            "label": "machine",
+            "icon": "\ud83e\udd16",
+            "capacity": 5,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "machines",
+            "queue_direction": "left",
+            "service_distribution": "triangular",
+            "service_params": {
+              "mean": 8.0,
+              "std_dev": 1.5
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 2000.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CNC Workshop\",\n  \"description\": \"A workshop with 5 CNC machines processing jobs that arrive every 2 minutes on average.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"machines\",\n      \"label\": \"machine\",\n      \"icon\": \"\\ud83e\\udd16\",\n      \"capacity\": 5,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"machines\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"triangular\",\n      \"service_params\": {\n        \"mean\": 8.0,\n        \"std_dev\": 1.5\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 2000.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 81,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 12,
+        "numeric_exact": 19,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 0.5,
+        "numeric_exact": 0.75,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "triangular",
+            "expected": "normal",
+            "pass": false
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 8.0,
+            "expected": 8.0,
+            "pass": true
+          },
+          "stages.0.service_params.std": {
+            "actual": null,
+            "expected": 1.5,
+            "pass": false
+          },
+          "resources.0.capacity": {
+            "actual": 5,
+            "expected": 5,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.72,
+      "error": null
+    },
+    {
+      "test_id": "tc13_warehouse_picking",
+      "category": "operations",
+      "difficulty": "medium",
+      "source": "Warehouse DES pattern \u2014 triangular service time distribution (Law & Kelton, Simulation Modeling and Analysis, 4th ed., Ch. 6)",
+      "source_url": "https://www.mheducation.com/highered/product/simulation-modeling-analysis-law/M9780073401331.html",
+      "nl_prompt": "A warehouse order picking station receives customer orders every 6 minutes on average following a Poisson process. A single picker processes each order with a picking time following a triangular distribution: minimum 3 minutes, most likely 5 minutes, and maximum 8 minutes. Simulate one 8-hour shift (480 minutes).",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "OrderPickingStation",
+        "description": "A warehouse order picking station processes customer orders every 6 minutes on average.",
+        "entities": {
+          "name": "order",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 6.0
+          }
+        },
+        "resources": [
+          {
+            "name": "picker",
+            "label": "picker",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "picking",
+            "name": "Picking",
+            "resource": "picker",
+            "queue_direction": "left",
+            "service_distribution": "triangular",
+            "service_params": {
+              "mean": 5.0,
+              "min": 3.0,
+              "max": 8.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 480.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"OrderPickingStation\",\n  \"description\": \"A warehouse order picking station processes customer orders every 6 minutes on average.\",\n  \"entities\": {\n    \"name\": \"order\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 6.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"picker\",\n      \"label\": \"picker\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"picking\",\n      \"name\": \"Picking\",\n      \"resource\": \"picker\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"triangular\",\n      \"service_params\": {\n        \"mean\": 5.0,\n        \"min\": 3.0,\n        \"max\": 8.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 480.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 94,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 19,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 0.75,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "triangular",
+            "expected": "triangular",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 6.0,
+            "expected": 6.0,
+            "pass": true
+          },
+          "stages.0.service_params.min": {
+            "actual": 3.0,
+            "expected": 3.0,
+            "pass": true
+          },
+          "stages.0.service_params.mode": {
+            "actual": null,
+            "expected": 5.0,
+            "pass": false
+          },
+          "stages.0.service_params.max": {
+            "actual": 8.0,
+            "expected": 8.0,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.934,
+      "error": null
+    },
+    {
+      "test_id": "tc14_call_centre_3agents",
+      "category": "operations",
+      "difficulty": "medium",
+      "source": "Erlang C model \u2014 call centre operations research (Erlang 1917; see also Gross & Shortle, Ch. 4 \u2014 M/M/c in service industry context)",
+      "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+      "nl_prompt": "A customer support call centre has 3 agents handling incoming technical support calls. Calls arrive every 2 minutes on average following a Poisson process. Each call takes an average of 5 minutes to handle (exponentially distributed). Simulate for 480 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "CallCentre3Agents",
+        "description": "A call centre with 3 agents handling technical support calls.",
+        "entities": {
+          "name": "Customer",
+          "icon": "\ud83d\udc64",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 2.0
+          }
+        },
+        "resources": [
+          {
+            "name": "servers",
+            "label": "server",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 3,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_service",
+            "name": "Service",
+            "resource": "servers",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 5.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 480.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"CallCentre3Agents\",\n  \"description\": \"A call centre with 3 agents handling technical support calls.\",\n  \"entities\": {\n    \"name\": \"Customer\",\n    \"icon\": \"\\ud83d\\udc64\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 2.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"servers\",\n      \"label\": \"server\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 3,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_service\",\n      \"name\": \"Service\",\n      \"resource\": \"servers\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 5.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 480.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 100,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 20,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 1.0,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "resources.0.capacity": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 1,
+            "expected": 1,
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 3.655,
+      "error": null
+    },
+    {
+      "test_id": "tc15_bottleneck_3station",
+      "category": "operations",
+      "difficulty": "hard",
+      "source": "Jackson network with bottleneck \u2014 Operations Research (Jackson 1963; see also Gross & Shortle Ch. 8 \u2014 Networks of Queues)",
+      "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+      "nl_prompt": "A 3-stage production line processes parts sequentially. Parts arrive every 5 minutes on average following a Poisson process. Stage A (cutting) takes an average of 2 minutes (exponential). Stage B (assembly) is the bottleneck and takes an average of 4.5 minutes (exponential). Stage C (packaging) takes an average of 2 minutes (exponential). Each stage has one operator. Simulate for 1000 minutes.",
+      "system_prompt_path": "/home/intralab/Documents/AK/MTP_project_main/simpy_vidigi_project/prompts/analyst_system.md",
+      "model": "qwen2.5:7b",
+      "actual_ir": {
+        "system_name": "Production Line",
+        "description": "A 3-stage production line processes parts sequentially.",
+        "entities": {
+          "name": "Part",
+          "icon": "\ud83d\udc65",
+          "arrival_distribution": "exponential",
+          "arrival_params": {
+            "mean_interarrival": 5.0
+          }
+        },
+        "resources": [
+          {
+            "name": "operators",
+            "label": "operator",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          },
+          {
+            "name": "operators",
+            "label": "operator",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          },
+          {
+            "name": "operators",
+            "label": "operator",
+            "icon": "\ud83d\udc69\u200d\u2695\ufe0f",
+            "capacity": 1,
+            "type": "standard"
+          }
+        ],
+        "stages": [
+          {
+            "stage_id": "stage_a",
+            "name": "Cutting",
+            "resource": "operators",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 2.0
+            },
+            "next_stages": [
+              "stage_b"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "stage_b",
+            "name": "Assembly",
+            "resource": "operators",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 4.5
+            },
+            "next_stages": [
+              "stage_c"
+            ],
+            "routing_probabilities": []
+          },
+          {
+            "stage_id": "stage_c",
+            "name": "Packaging",
+            "resource": "operators",
+            "queue_direction": "left",
+            "service_distribution": "exponential",
+            "service_params": {
+              "mean": 2.0
+            },
+            "next_stages": [],
+            "routing_probabilities": []
+          }
+        ],
+        "simulation_config": {
+          "duration": 1000.0,
+          "time_unit": "minutes",
+          "warm_up_period": 50.0,
+          "random_seed": 42
+        }
+      },
+      "raw_llm_response": "{\n  \"system_name\": \"Production Line\",\n  \"description\": \"A 3-stage production line processes parts sequentially.\",\n  \"entities\": {\n    \"name\": \"Part\",\n    \"icon\": \"\\ud83d\\udc65\",\n    \"arrival_distribution\": \"exponential\",\n    \"arrival_params\": {\n      \"mean_interarrival\": 5.0\n    }\n  },\n  \"resources\": [\n    {\n      \"name\": \"operators\",\n      \"label\": \"operator\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    },\n    {\n      \"name\": \"operators\",\n      \"label\": \"operator\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    },\n    {\n      \"name\": \"operators\",\n      \"label\": \"operator\",\n      \"icon\": \"\\ud83d\\udc69\\u200d\\u2695\\ufe0f\",\n      \"capacity\": 1,\n      \"type\": \"standard\"\n    }\n  ],\n  \"stages\": [\n    {\n      \"stage_id\": \"stage_a\",\n      \"name\": \"Cutting\",\n      \"resource\": \"operators\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 2.0\n      },\n      \"next_stages\": [\"stage_b\"],\n      \"routing_probabilities\": []\n    },\n    {\n      \"stage_id\": \"stage_b\",\n      \"name\": \"Assembly\",\n      \"resource\": \"operators\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 4.5\n      },\n      \"next_stages\": [\"stage_c\"],\n      \"routing_probabilities\": []\n    },\n    {\n      \"stage_id\": \"stage_c\",\n      \"name\": \"Packaging\",\n      \"resource\": \"operators\",\n      \"queue_direction\": \"left\",\n      \"service_distribution\": \"exponential\",\n      \"service_params\": {\n        \"mean\": 2.0\n      },\n      \"next_stages\": [],\n      \"routing_probabilities\": []\n    }\n  ],\n  \"simulation_config\": {\n    \"duration\": 1000.0,\n    \"time_unit\": \"minutes\",\n    \"warm_up_period\": 50.0,\n    \"random_seed\": 42\n  }\n}",
+      "total_score": 92,
+      "dim_scores": {
+        "schema_valid": 15,
+        "distribution_match": 25,
+        "numeric_exact": 25,
+        "topology_exact": 12,
+        "no_fallback": 10,
+        "warnings_correct": 5
+      },
+      "dim_fracs": {
+        "schema_valid": 1.0,
+        "distribution_match": 1.0,
+        "numeric_exact": 1.0,
+        "topology_exact": 0.6,
+        "no_fallback": 1.0,
+        "warnings_correct": 1.0
+      },
+      "score_details": {
+        "schema_valid": {
+          "top.system_name": true,
+          "top.description": true,
+          "top.entities": true,
+          "top.resources": true,
+          "top.stages": true,
+          "top.simulation_config": true,
+          "entities.name": true,
+          "entities.arrival_distribution": true,
+          "entities.arrival_params": true,
+          "resources_nonempty": true,
+          "stages_nonempty": true,
+          "stages[0].stage_id": true,
+          "stages[0].name": true,
+          "stages[0].resource": true,
+          "stages[0].service_distribution": true,
+          "stages[0].service_params": true
+        },
+        "distribution_match": {
+          "entities.arrival_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.0.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.1.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          },
+          "stages.2.service_distribution": {
+            "actual": "exponential",
+            "expected": "exponential",
+            "pass": true
+          }
+        },
+        "numeric_exact": {
+          "entities.arrival_params.mean_interarrival": {
+            "actual": 5.0,
+            "expected": 5.0,
+            "pass": true
+          },
+          "stages.0.service_params.mean": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          },
+          "stages.1.service_params.mean": {
+            "actual": 4.5,
+            "expected": 4.5,
+            "pass": true
+          },
+          "stages.2.service_params.mean": {
+            "actual": 2.0,
+            "expected": 2.0,
+            "pass": true
+          }
+        },
+        "topology_exact": {
+          "num_stages": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          },
+          "num_resources": {
+            "actual": 3,
+            "expected": 3,
+            "pass": true
+          },
+          "stage_0_next": {
+            "actual": [
+              "stage_b"
+            ],
+            "expected": [
+              "stage_assembly"
+            ],
+            "pass": false
+          },
+          "stage_1_next": {
+            "actual": [
+              "stage_c"
+            ],
+            "expected": [
+              "stage_packaging"
+            ],
+            "pass": false
+          },
+          "stage_2_next": {
+            "actual": [],
+            "expected": [],
+            "pass": true
+          }
+        },
+        "no_fallback": {
+          "_stub": false
+        },
+        "warnings_correct": {
+          "warnings": [],
+          "check": "none",
+          "pass": true
+        }
+      },
+      "pass": true,
+      "latency_sec": 7.09,
+      "error": null
+    }
+  ]
+}

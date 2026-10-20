@@ -1,0 +1,61 @@
+{
+  "id": "tc03_mm1_workstation",
+  "category": "basic",
+  "difficulty": "easy",
+  "source": "Gross & Shortle, Fundamentals of Queueing Theory, 5th ed. (2018), Chapter 2 — M/M/1 Queue",
+  "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+  "source_params": {
+    "lambda": 0.5,
+    "mu": 0.667,
+    "mean_interarrival": 2.0,
+    "mean_service": 1.5,
+    "rho": 0.75,
+    "c": 1
+  },
+  "nl_prompt": "A manufacturing workstation receives jobs every 2 minutes on average following a Poisson process. A single machine processes each job in an average of 1.5 minutes (exponentially distributed). Simulate 500 minutes of operation.",
+  "expected_ir": {
+    "system_name": "Manufacturing Workstation",
+    "description": "Single-server M/M/1 workstation. Jobs arrive (Poisson, mean IAT 2 min), service exponential mean 1.5 min. Utilisation rho = 0.75.",
+    "entities": {
+      "name": "Job",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 2.0 }
+    },
+    "resources": [
+      { "name": "machines", "label": "machine", "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_processing",
+        "name": "Processing",
+        "resource": "machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 1.5 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "warm_up_period": 50.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 2.0,
+      "stages.0.service_params.mean": 1.5
+    },
+    "capacity_exact": { "resources.0.capacity": 1 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Classic M/M/1. rho = 1.5/2 = 0.75. Both distributions are exponential — model should not confuse 'average of 2 minutes' with constant. Manufacturing domain, so entity icon should be 📦 and resource icon ⚙️."
+}

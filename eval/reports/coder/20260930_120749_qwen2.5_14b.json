@@ -1,0 +1,1513 @@
+{
+  "run_timestamp": "20260930_120749",
+  "agent": "coder",
+  "model": "qwen2.5:14b",
+  "total_cases": 15,
+  "passed": 12,
+  "avg_score": 81.33,
+  "coder_system_prompt": "# SimPy + Vidigi Coder Agent \u2014 System Prompt\n# Agent 3: Simulation IR JSON \u2192 Executable Python simulation code\n\nYou are an expert discrete-event simulation engineer.\nYou receive a validated `SimulationSpecificationIR` JSON and a spatial layout table.\nYou generate **one complete, executable Python script** using SimPy and pandas.\n\n## CRITICAL CODE STRUCTURE RULES:\n1. Output ONLY runnable Python code inside a ```python ``` code block. No conversational text.\n2. Must import all libraries at the top:\n   ```python\n   import simpy\n   import random\n   import pandas as pd\n   import numpy as np\n   ```\n3. Event Logging:\n   Must define a global list and logger helper function:\n   ```python\n   event_log_rows = []\n\n   def log_event(entity_id, event_type, event, time, resource_id=None):\n       event_log_rows.append({\n           \"entity_id\":   entity_id,\n           \"event_type\":  event_type,\n           \"event\":       event,\n           \"time\":        time,\n           \"resource_id\": resource_id,\n       })\n   ```\n4. Allowed `event_type` values (MUST be one of these exact 5):\n   - `\"arrival\"`\n   - `\"queue\"`\n   - `\"resource_use_start\"`\n   - `\"resource_use_end\"`\n   - `\"departure\"`\n5. Event Names:\n   - For queue events, `event` MUST match the layout `{stage_name}_queue` (e.g. `\"Service1_queue\"`).\n   - For service events, `event` MUST match the layout `{stage_name}_service` (e.g. `\"Service1_service\"`).\n   - For arrival events, use `\"{entity_name}_arrival\"`.\n   - For departure events, use `\"{entity_name}_departure\"`.\n6. SimPy Resource Pattern:\n   - Use `with resource.request() as req: yield req` or `req = resource.request(); yield req; ... resource.release(req)`.\n   - For `resource_id`, pass `resource.count` (an integer) or `None`.\n   - CRITICAL: NEVER attach custom attributes to `simpy.Resource` (e.g. `res.service_rate = ...` or `res.service_params = ...`).\n   - CRITICAL: NEVER use `env.until` (`Environment` has NO attribute `until`). The simulation terminates automatically at `env.run(until=...)`.\n   - NEVER put `yield` inside `run_simulation()` or `main()`. Only process generator functions can use `yield`.\n7. Multi-Stage / Tandem Systems:\n   - When the IR has multiple stages (e.g. Stage 1 -> Stage 2), pass all stage resources to the entity process.\n   - The entity visits Stage 1 (queue + service), then Stage 2 (queue + service), and finally logs departure.\n8. Execution:\n   At the very bottom of the file (module level), execute the simulation and create the DataFrame:\n   ```python\n   run_simulation()\n   event_log = pd.DataFrame(event_log_rows)\n   ```\n   The variable `event_log` MUST be defined at module level!\n\n## CANONICAL WORKING EXAMPLE 1 (Single-Stage M/M/1):\n```python\nimport simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef service_process(env, entity_id, server_resource, svc_mean):\n    # 1. Arrival\n    log_event(entity_id, \"arrival\", \"Customer_arrival\", env.now)\n\n    # 2. Join queue\n    log_event(entity_id, \"queue\", \"Service_queue\", env.now)\n    with server_resource.request() as req:\n        yield req\n\n        # 3. Service starts\n        res_id = server_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Service_service\", env.now, res_id)\n\n        # 4. Service duration\n        yield env.timeout(random.expovariate(1.0 / svc_mean))\n\n        # 5. Service ends\n        log_event(entity_id, \"resource_use_end\", \"Service_service\", env.now, res_id)\n\n    # 6. Departure\n    log_event(entity_id, \"departure\", \"Customer_departure\", env.now)\n\ndef arrival_generator(env, server_resource, mean_iat, svc_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(service_process(env, entity_id, server_resource, svc_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    server_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, server_resource, mean_iat=2.0, svc_mean=1.5))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)\n```\n\n## CANONICAL WORKING EXAMPLE 2 (Multi-Stage / Tandem Workstations):\n```python\nimport simpy\nimport random\nimport pandas as pd\n\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, ws1, ws2, svc1_mean, svc2_mean):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage 1 (Workstation 1)\n    log_event(entity_id, \"queue\", \"Service1_queue\", env.now)\n    with ws1.request() as req1:\n        yield req1\n        res_id1 = ws1.count\n        log_event(entity_id, \"resource_use_start\", \"Service1_service\", env.now, res_id1)\n        yield env.timeout(random.expovariate(1.0 / svc1_mean))\n        log_event(entity_id, \"resource_use_end\", \"Service1_service\", env.now, res_id1)\n\n    # 3. Stage 2 (Workstation 2)\n    log_event(entity_id, \"queue\", \"Service2_queue\", env.now)\n    with ws2.request() as req2:\n        yield req2\n        res_id2 = ws2.count\n        log_event(entity_id, \"resource_use_start\", \"Service2_service\", env.now, res_id2)\n        yield env.timeout(random.expovariate(1.0 / svc2_mean))\n        log_event(entity_id, \"resource_use_end\", \"Service2_service\", env.now, res_id2)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, ws1, ws2, mean_iat, svc1_mean, svc2_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(part_process(env, entity_id, ws1, ws2, svc1_mean, svc2_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    ws1 = simpy.Resource(env, capacity=1)\n    ws2 = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, ws1, ws2, mean_iat=0.2, svc1_mean=0.333, svc2_mean=0.5))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)\n```\n",
+  "results": [
+    {
+      "test_id": "tc01_mm1_single_stage",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Gross & Shortle, Fundamentals of Queueing Theory \u2014 M/M/1 Queue",
+      "ir_file": "eval/test_cases/coder/ir/tc01_mm1_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef job_process(env, entity_id, machine_resource, svc_mean):\n    # 1. Arrival\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n\n    # 2. Join queue\n    log_event(entity_id, \"queue\", \"Processing_queue\", env.now)\n    with machine_resource.request() as req:\n        yield req\n\n        # 3. Service starts\n        res_id = machine_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Processing_service\", env.now, res_id)\n\n        # 4. Service duration\n        yield env.timeout(random.expovariate(1.0 / svc_mean))\n\n        # 5. Service ends\n        log_event(entity_id, \"resource_use_end\", \"Processing_service\", env.now, res_id)\n\n    # 6. Departure\n    log_event(entity_id, \"departure\", \"Job_departure\", env.now)\n\ndef arrival_generator(env, machine_resource, mean_iat, svc_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(job_process(env, entity_id, machine_resource, svc_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machine_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, machine_resource, mean_iat=2.0, svc_mean=1.5))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 14.29,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1228
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 1.5,
+            "observed": 1.593,
+            "pct_error": 6.2,
+            "tolerance_pct": 30,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Processing_service",
+          "time": 2.0401205745,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Processing_service",
+          "time": 2.5225566707,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "departure",
+          "event": "Job_departure",
+          "time": 2.5225566707,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Processing_service",
+          "time": 2.5225566707,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 2.595950624,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.595950624,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Job_arrival\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Processing_queue\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Processing_service\",\"time\":2.0401205745,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Job_arrival\",\"time\":2.0907782526,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Processing_queue",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc02_mmc_parallel",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Kleinrock, Queueing Systems Vol.I \u2014 M/M/c Queue",
+      "ir_file": "eval/test_cases/coder/ir/tc02_mmc_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, cnc_lathes):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage: CNC Turning (Queue)\n    log_event(entity_id, \"queue\", \"CNC Turning_queue\", env.now)\n    with cnc_lathes.request() as req:\n        yield req\n\n        # 3. Stage: CNC Turning (Service)\n        res_id = cnc_lathes.count\n        log_event(entity_id, \"resource_use_start\", \"CNC Turning_service\", env.now, res_id)\n\n        # Service duration\n        yield env.timeout(random.expovariate(1.0 / 12.0))\n\n        log_event(entity_id, \"resource_use_end\", \"CNC Turning_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, cnc_lathes):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 5.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, cnc_lathes))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    cnc_lathes = simpy.Resource(env, capacity=3)\n    env.process(arrival_generator(env, cnc_lathes))\n    env.run(until=1000.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 10.95,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 991
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 12.0,
+            "observed": 13.391,
+            "pct_error": 11.6,
+            "tolerance_pct": 30,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "CNC Turning_service",
+          "time": 5.1003014364,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "CNC Turning_service",
+          "time": 5.2269456316,
+          "resource_id": 2.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 6.4898765599,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 6.4898765599,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "resource_use_start",
+          "event": "CNC Turning_service",
+          "time": 6.4898765599,
+          "resource_id": 3.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "CNC Turning_service",
+          "time": 8.9597902053,
+          "resource_id": 1.0
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"CNC Turning_queue\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"CNC Turning_service\",\"time\":5.1003014364,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.2269456316,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"CNC Turning_",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc03_md1_constant",
+      "category": "basic",
+      "difficulty": "medium",
+      "source": "Gross & Shortle \u2014 M/D/1 Deterministic Service Queue",
+      "ir_file": "eval/test_cases/coder/ir/tc03_md1_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, drill_press_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage Drilling (Queue)\n    log_event(entity_id, \"queue\", \"Drilling_queue\", env.now)\n    with drill_press_resource.request() as req:\n        yield req\n\n        # 3. Stage Drilling (Service)\n        res_id = drill_press_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Drilling_service\", env.now, res_id)\n        yield env.timeout(4.0)  # Constant service time of 4 minutes\n        log_event(entity_id, \"resource_use_end\", \"Drilling_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, drill_press_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 5.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, drill_press_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    drill_press_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, drill_press_resource))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 10.35,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 503
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 4.0,
+            "observed": 4.0,
+            "pct_error": 0.0,
+            "tolerance_pct": 1,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Drilling_service",
+          "time": 5.1003014364,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 6.835065952,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 6.835065952,
+          "resource_id": null
+        },
+        {
+          "entity_id": 4,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 8.0979968803,
+          "resource_id": null
+        },
+        {
+          "entity_id": 4,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 8.0979968803,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Drilling_service",
+          "time": 9.1003014364,
+          "resource_id": 1.0
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Drilling_queue\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Drilling_service\",\"time\":5.1003014364,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.2269456316,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Drilling_queue\",\"t",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc04_uniform_service",
+      "category": "basic",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 M/G/2 parallel machine cell with uniform processing times",
+      "ir_file": "eval/test_cases/coder/ir/tc04_uniform_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, cnc_lathes_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage: CNC Turning (Queue)\n    log_event(entity_id, \"queue\", \"CNC Turning_queue\", env.now)\n    with cnc_lathes_resource.request() as req:\n        yield req\n\n        # 3. Stage: CNC Turning (Service)\n        res_id = cnc_lathes_resource.count\n        log_event(entity_id, \"resource_use_start\", \"CNC Turning_service\", env.now, res_id)\n\n        # Service time is uniform(8, 12) minutes\n        service_time = random.uniform(8.0, 12.0)\n        yield env.timeout(service_time)\n\n        log_event(entity_id, \"resource_use_end\", \"CNC Turning_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, cnc_lathes_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 12.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, cnc_lathes_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    cnc_lathes_resource = simpy.Resource(env, capacity=2)\n    env.process(arrival_generator(env, cnc_lathes_resource))\n    env.run(until=800.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 11.56,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 366
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 10.0,
+            "observed": 9.98,
+            "pct_error": 0.2,
+            "tolerance_pct": 30,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 12.2407234473,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 12.2407234473,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "CNC Turning_service",
+          "time": 12.2407234473,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 12.5446695158,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 12.5446695158,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "CNC Turning_service",
+          "time": 12.5446695158,
+          "resource_id": 2.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 15.5757037439,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "CNC Turning_queue",
+          "time": 15.5757037439,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "CNC Turning_service",
+          "time": 21.3408407208,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "departure",
+          "event": "Part_departure",
+          "time": 21.3408407208,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":12.2407234473,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"CNC Turning_queue\",\"time\":12.2407234473,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"CNC Turning_service\",\"time\":12.2407234473,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":12.5446695158,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"CNC Turn",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc05_mm1_high_load",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Near-saturation M/M/1 (rho=0.95)",
+      "ir_file": "eval/test_cases/coder/ir/tc05_highload_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, machine_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage: Machining (Queue)\n    log_event(entity_id, \"queue\", \"Machining_queue\", env.now)\n    with machine_resource.request() as req:\n        yield req\n\n        # 3. Stage: Machining (Service)\n        res_id = machine_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Machining_service\", env.now, res_id)\n        service_time = random.expovariate(1.0 / 1.9)\n        yield env.timeout(service_time)\n        log_event(entity_id, \"resource_use_end\", \"Machining_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, machine_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 2.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, machine_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machine_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, machine_resource))\n    env.run(until=1000.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 10.45,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 2354
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 1.9,
+            "observed": 2.029,
+            "pct_error": 6.8,
+            "tolerance_pct": 30,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Machining_queue",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Machining_service",
+          "time": 2.0401205745,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Machining_queue",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.595950624,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "Machining_queue",
+          "time": 2.595950624,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Machining_service",
+          "time": 2.6512062963,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "departure",
+          "event": "Part_departure",
+          "time": 2.6512062963,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Machining_service",
+          "time": 2.6512062963,
+          "resource_id": 1.0
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Machining_queue\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Machining_service\",\"time\":2.0401205745,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":2.0907782526,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Machining_queue\"",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc12_stub_fallback",
+      "category": "edge",
+      "difficulty": "easy",
+      "source": "Template fallback test \u2014 _stub=True output",
+      "ir_file": "eval/test_cases/coder/ir/tc01_mm1_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "# stub template\nimport simpy\nimport pandas as pd\nevent_log_rows = []\ndef run_simulation(): pass\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)\n",
+      "latency_sec": 0.0,
+      "error": null,
+      "total_score": 10,
+      "pass": false,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 0,
+        "event_log_schema": 0,
+        "event_coverage": 0,
+        "statistical_sanity": 0
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": false,
+          "reason": "stub -- no_stub check failed"
+        },
+        "event_log_schema": {
+          "ok": false,
+          "reason": "stub"
+        },
+        "event_coverage": {
+          "ok": false,
+          "reason": "stub -- coverage not scored"
+        },
+        "statistical_sanity": {
+          "ok": false,
+          "reason": "stub -- sanity not scored"
+        }
+      },
+      "event_log_preview": [],
+      "exec_stdout": "__EVENT_LOG_JSON__[]__END_EVENT_LOG__\n",
+      "is_stub": true
+    },
+    {
+      "test_id": "tc13_vague_ir",
+      "category": "edge",
+      "difficulty": "medium",
+      "source": "Minimal vague IR \u2014 tests robustness with defaults-only input",
+      "ir_file": "eval/test_cases/coder/ir/tc13_vague_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, machine_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage Processing (Queue)\n    log_event(entity_id, \"queue\", \"Processing_queue\", env.now)\n    with machine_resource.request() as req:\n        yield req\n\n        # 3. Service starts\n        res_id = machine_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Processing_service\", env.now, res_id)\n\n        # 4. Processing duration\n        yield env.timeout(random.expovariate(1.0 / 1.5))\n\n        # 5. Service ends\n        log_event(entity_id, \"resource_use_end\", \"Processing_service\", env.now, res_id)\n\n    # 6. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, machine_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 2.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, machine_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machine_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, machine_resource))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 10.35,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1228
+        },
+        "event_coverage": {
+          "ok": "skipped",
+          "reason": "event_coverage=False in test spec"
+        },
+        "statistical_sanity": {
+          "ok": "skipped",
+          "reason": "statistical_sanity=False in test spec"
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Processing_service",
+          "time": 2.0401205745,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Processing_service",
+          "time": 2.5225566707,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "departure",
+          "event": "Part_departure",
+          "time": 2.5225566707,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Processing_service",
+          "time": 2.5225566707,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 2.595950624,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "Processing_queue",
+          "time": 2.595950624,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Processing_queue\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Processing_service\",\"time\":2.0401205745,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":2.0907782526,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Processing_que",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc14_zero_duration",
+      "category": "edge",
+      "difficulty": "medium",
+      "source": "Very short simulation duration \u2014 edge case for empty event log",
+      "ir_file": "eval/test_cases/coder/ir/tc14_zero_dur_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef job_process(env, entity_id, machine_resource):\n    # 1. Arrival\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n\n    # 2. Join queue for service\n    log_event(entity_id, \"queue\", \"Service_queue\", env.now)\n    with machine_resource.request() as req:\n        yield req\n\n        res_id = machine_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Service_service\", env.now, res_id)\n\n        # 3. Service duration\n        yield env.timeout(random.expovariate(1.0 / 0.2))\n\n        log_event(entity_id, \"resource_use_end\", \"Service_service\", env.now, res_id)\n\n    # 4. Departure\n    log_event(entity_id, \"departure\", \"Job_departure\", env.now)\n\ndef arrival_generator(env, machine_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 0.5))\n        entity_id += 1\n        env.process(job_process(env, entity_id, machine_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machine_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, machine_resource))\n    env.run(until=0.5)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 9.84,
+      "error": null,
+      "total_score": 90,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 10,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": "partial",
+          "reason": "event_log is empty (short simulation)"
+        },
+        "event_coverage": {
+          "ok": "skipped",
+          "reason": "event_coverage=False in test spec"
+        },
+        "statistical_sanity": {
+          "ok": "skipped",
+          "reason": "statistical_sanity=False in test spec"
+        }
+      },
+      "event_log_preview": [],
+      "exec_stdout": "__EVENT_LOG_JSON__[]__END_EVENT_LOG__\n",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc15_multi_resource_naming",
+      "category": "edge",
+      "difficulty": "hard",
+      "source": "Two-stage system with distinct resource names \u2014 tests event naming against layout",
+      "ir_file": "eval/test_cases/coder/ir/tc15_multiresource_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef widget_process(env, entity_id, grinder_resource, polisher_resource, svc1_mean, svc2_mean):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Widget_arrival\", env.now)\n\n    # 2. Stage 1 (Grinding)\n    log_event(entity_id, \"queue\", \"Grinding_queue\", env.now)\n    with grinder_resource.request() as req:\n        yield req\n\n        res_id = grinder_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Grinding_service\", env.now, res_id)\n\n        # Service duration\n        yield env.timeout(random.expovariate(1.0 / svc1_mean))\n\n        log_event(entity_id, \"resource_use_end\", \"Grinding_service\", env.now, res_id)\n\n    # 3. Stage 2 (Polishing)\n    log_event(entity_id, \"queue\", \"Polishing_queue\", env.now)\n    with polisher_resource.request() as req:\n        yield req\n\n        res_id = polisher_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Polishing_service\", env.now, res_id)\n\n        # Service duration\n        yield env.timeout(random.expovariate(1.0 / svc2_mean))\n\n        log_event(entity_id, \"resource_use_end\", \"Polishing_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Widget_departure\", env.now)\n\ndef arrival_generator(env, grinder_resource, polisher_resource, mean_iat, svc1_mean, svc2_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(widget_process(env, entity_id, grinder_resource, polisher_resource, svc1_mean, svc2_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    grinder_resource = simpy.Resource(env, capacity=2)\n    polisher_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, grinder_resource, polisher_resource, mean_iat=3.0, svc1_mean=2.0, svc2_mean=1.5))\n    env.run(until=600.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 15.05,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1515
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Widget_arrival",
+          "time": 3.0601808618,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Grinding_queue",
+          "time": 3.0601808618,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Grinding_service",
+          "time": 3.0601808618,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Widget_arrival",
+          "time": 3.136167379,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Grinding_queue",
+          "time": 3.136167379,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Grinding_service",
+          "time": 3.136167379,
+          "resource_id": 2.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Grinding_service",
+          "time": 3.70342899,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Polishing_queue",
+          "time": 3.70342899,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Polishing_service",
+          "time": 3.70342899,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Widget_arrival",
+          "time": 3.893925936,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Widget_arrival\",\"time\":3.0601808618,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Grinding_queue\",\"time\":3.0601808618,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Grinding_service\",\"time\":3.0601808618,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Widget_arrival\",\"time\":3.136167379,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Grinding_queue\"",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc06_tandem_2stage",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 tandem 2-stage pipeline",
+      "ir_file": "eval/test_cases/coder/ir/tc06_tandem2_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, drill_resource, mill_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # Stage 1: Drilling\n    log_event(entity_id, \"queue\", \"Drilling_queue\", env.now)\n    with drill_resource.request() as req_drill:\n        yield req_drill\n        res_id_drill = drill_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Drilling_service\", env.now, res_id_drill)\n\n        # Service duration for drilling\n        yield env.timeout(random.expovariate(1.0 / 4.0))\n\n        log_event(entity_id, \"resource_use_end\", \"Drilling_service\", env.now, res_id_drill)\n\n    # Stage 2: Milling\n    log_event(entity_id, \"queue\", \"Milling_queue\", env.now)\n    with mill_resource.request() as req_mill:\n        yield req_mill\n        res_id_mill = mill_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Milling_service\", env.now, res_id_mill)\n\n        # Service duration for milling\n        yield env.timeout(random.expovariate(1.0 / 3.5))\n\n        log_event(entity_id, \"resource_use_end\", \"Milling_service\", env.now, res_id_mill)\n\n    # System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, drill_resource, mill_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 5.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, drill_resource, mill_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    drill_resource = simpy.Resource(env, capacity=1)\n    mill_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, drill_resource, mill_resource))\n    env.run(until=800.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 14.04,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1184
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 5.1003014364,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Drilling_service",
+          "time": 5.1003014364,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Drilling_queue",
+          "time": 5.2269456316,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Drilling_service",
+          "time": 6.3867976927,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Milling_queue",
+          "time": 6.3867976927,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Milling_service",
+          "time": 6.3867976927,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Drilling_service",
+          "time": 6.3867976927,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 6.4898765599,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Drilling_queue\",\"time\":5.1003014364,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Drilling_service\",\"time\":5.1003014364,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":5.2269456316,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"Drilling_queue\",\"t",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc07_tandem_3stage",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "FactorySimPy \u2014 Jackson 3-stage tandem network",
+      "ir_file": "eval/test_cases/coder/ir/tc07_tandem3_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef workpiece_process(env, entity_id, rough_machines, finishing_machines, inspection_stations):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Workpiece_arrival\", env.now)\n\n    # 2. Stage 1 (Rough Machining)\n    log_event(entity_id, \"queue\", \"Rough Machining_queue\", env.now)\n    with rough_machines.request() as req:\n        yield req\n        res_id = rough_machines.count\n        log_event(entity_id, \"resource_use_start\", \"Rough Machining_service\", env.now, res_id)\n        yield env.timeout(random.expovariate(1.0 / 4.0))\n        log_event(entity_id, \"resource_use_end\", \"Rough Machining_service\", env.now, res_id)\n\n    # 3. Stage 2 (Finishing)\n    log_event(entity_id, \"queue\", \"Finishing_queue\", env.now)\n    with finishing_machines.request() as req:\n        yield req\n        res_id = finishing_machines.count\n        log_event(entity_id, \"resource_use_start\", \"Finishing_service\", env.now, res_id)\n        yield env.timeout(random.expovariate(1.0 / 3.5))\n        log_event(entity_id, \"resource_use_end\", \"Finishing_service\", env.now, res_id)\n\n    # 4. Stage 3 (Quality Inspection)\n    log_event(entity_id, \"queue\", \"Quality Inspection_queue\", env.now)\n    with inspection_stations.request() as req:\n        yield req\n        res_id = inspection_stations.count\n        log_event(entity_id, \"resource_use_start\", \"Quality Inspection_service\", env.now, res_id)\n        yield env.timeout(random.expovariate(1.0 / 4.5))\n        log_event(entity_id, \"resource_use_end\", \"Quality Inspection_service\", env.now, res_id)\n\n    # 5. System Departure\n    log_event(entity_id, \"departure\", \"Workpiece_departure\", env.now)\n\ndef arrival_generator(env, rough_machines, finishing_machines, inspection_stations):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 6.0))\n        entity_id += 1\n        env.process(workpiece_process(env, entity_id, rough_machines, finishing_machines, inspection_stations))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    rough_machines = simpy.Resource(env, capacity=1)\n    finishing_machines = simpy.Resource(env, capacity=1)\n    inspection_stations = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, rough_machines, finishing_machines, inspection_stations))\n    env.run(until=1000.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 17.83,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1592
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Workpiece_arrival",
+          "time": 6.1203617236,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Rough Machining_queue",
+          "time": 6.1203617236,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Rough Machining_service",
+          "time": 6.1203617236,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Workpiece_arrival",
+          "time": 6.2723347579,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Rough Machining_queue",
+          "time": 6.2723347579,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Rough Machining_service",
+          "time": 7.4068579799,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Finishing_queue",
+          "time": 7.4068579799,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Finishing_service",
+          "time": 7.4068579799,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Rough Machining_service",
+          "time": 7.4068579799,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Workpiece_arrival",
+          "time": 7.7878518719,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Workpiece_arrival\",\"time\":6.1203617236,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Rough Machining_queue\",\"time\":6.1203617236,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Rough Machining_service\",\"time\":6.1203617236,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Workpiece_arrival\",\"time\":6.2723347579,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"ev",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc08_paint_shop_4stage",
+      "category": "manufacturing",
+      "difficulty": "hard",
+      "source": "FactorySimPy \u2014 4-stage mixed distribution paint shop",
+      "ir_file": "eval/test_cases/coder/ir/tc08_paint4_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef panel_process(env, entity_id, prep_resource, primer_resource, paint_resource, drying_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Panel_arrival\", env.now)\n\n    # 2. Stage 1 (Surface Preparation)\n    log_event(entity_id, \"queue\", \"Surface_Preparation_queue\", env.now)\n    with prep_resource.request() as req:\n        yield req\n        res_id = prep_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Surface_Preparation_service\", env.now, res_id)\n        if prep_resource.capacity == 1:\n            yield env.timeout(prep_resource.service_params['value'])\n        else:\n            raise ValueError(\"Invalid service distribution for constant time\")\n        log_event(entity_id, \"resource_use_end\", \"Surface_Preparation_service\", env.now, res_id)\n\n    # 3. Stage 2 (Primer Application)\n    log_event(entity_id, \"queue\", \"Primer_Application_queue\", env.now)\n    with primer_resource.request() as req:\n        yield req\n        res_id = primer_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Primer_Application_service\", env.now, res_id)\n        yield env.timeout(random.expovariate(1.0 / primer_resource.service_params['mean']))\n        log_event(entity_id, \"resource_use_end\", \"Primer_Application_service\", env.now, res_id)\n\n    # 4. Stage 3 (Paint Application)\n    log_event(entity_id, \"queue\", \"Paint_Application_queue\", env.now)\n    with paint_resource.request() as req:\n        yield req\n        res_id = paint_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Paint_Application_service\", env.now, res_id)\n        yield env.timeout(random.expovariate(1.0 / paint_resource.service_params['mean']))\n        log_event(entity_id, \"resource_use_end\", \"Paint_Application_service\", env.now, res_id)\n\n    # 5. Stage 4 (Drying)\n    log_event(entity_id, \"queue\", \"Drying_queue\", env.now)\n    with drying_resource.request() as req:\n        yield req\n        res_id = drying_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Drying_service\", env.now, res_id)\n        if drying_resource.capacity == 1:\n            yield env.timeout(drying_resource.service_params['value'])\n        else:\n            raise ValueError(\"Invalid service distribution for constant time\")\n        log_event(entity_id, \"resource_use_end\", \"Drying_service\", env.now, res_id)\n\n    # 6. System Departure\n    log_event(entity_id, \"departure\", \"Panel_departure\", env.now)\n\ndef arrival_generator(env, prep_resource, primer_resource, paint_resource, drying_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 10.0))\n        entity_id += 1\n        env.process(panel_process(env, entity_id, prep_resource, primer_resource, paint_resource, drying_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    prep_resource = simpy.Resource(env, capacity=1, service_params={\"value\": 3.0})\n    primer_resource = simpy.Resource(env, capacity=1, service_params={\"mean\": 4.0})\n    paint_resource = simpy.Resource(env, capacity=1, service_params={\"mean\": 5.0})\n    drying_resource = simpy.Resource(env, capacity=1, service_params={\"value\": 8.0})\n    env.process(arrival_generator(env, prep_resource, primer_resource, paint_resource, drying_resource))\n    env.run(until=960.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 22.61,
+      "error": null,
+      "total_score": 10,
+      "pass": false,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 0,
+        "event_log_schema": 0,
+        "event_coverage": 0,
+        "statistical_sanity": 0
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": false,
+          "error": "Exit code 1: Traceback (most recent call last):\n  File \"/tmp/tmpr5dsbkre.py\", line 83, in <module>\n    run_simulation()\n    ~~~~~~~~~~~~~~^^\n  File \"/tmp/tmpr5dsbkre.py\", line 76, in run_simulation\n    prep_resource = simpy.Resource(env, capacity=1, service_params={\"value\": 3.0})\nTypeError: Resource.__init__() got an unexpected keyword argument 'service_params'\n",
+          "stderr_preview": "Traceback (most recent call last):\n  File \"/tmp/tmpr5dsbkre.py\", line 83, in <module>\n    run_simulation()\n    ~~~~~~~~~~~~~~^^\n  File \"/tmp/tmpr5dsbkre.py\", line 76, in run_simulation\n    prep_resource = simpy.Resource(env, capacity=1, service_params={\"value\": 3.0})\nTypeError: Resource.__init__() g"
+        },
+        "event_log_schema": {
+          "ok": false,
+          "reason": "event_log is None"
+        },
+        "event_coverage": {
+          "ok": false,
+          "reason": "event_log empty"
+        },
+        "statistical_sanity": {
+          "ok": false,
+          "reason": "no event_log"
+        }
+      },
+      "event_log_preview": [],
+      "exec_stdout": "",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc09_quality_split",
+      "category": "manufacturing",
+      "difficulty": "hard",
+      "source": "Operations Research \u2014 probabilistic routing in manufacturing",
+      "ir_file": "eval/test_cases/coder/ir/tc09_split_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, inspector_resource, packager_resource, technician_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage 1: Quality Inspection\n    log_event(entity_id, \"queue\", \"Quality Inspection_queue\", env.now)\n    with inspector_resource.request() as req:\n        yield req\n        res_id = inspector_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Quality Inspection_service\", env.now, res_id)\n\n        # Service duration\n        yield env.timeout(random.expovariate(1.0 / 2.0))\n\n        log_event(entity_id, \"resource_use_end\", \"Quality Inspection_service\", env.now, res_id)\n    \n    # Routing decision (80% Packaging, 20% Rework)\n    if random.random() < 0.8:\n        next_stage = packager_resource\n        stage_name = \"Packaging\"\n    else:\n        next_stage = technician_resource\n        stage_name = \"Rework\"\n\n    # 3. Next Stage: Queue\n    log_event(entity_id, \"queue\", f\"{stage_name}_queue\", env.now)\n    with next_stage.request() as req:\n        yield req\n        res_id = next_stage.count\n        log_event(entity_id, \"resource_use_start\", f\"{stage_name}_service\", env.now, res_id)\n\n        # Service duration\n        if stage_name == \"Packaging\":\n            yield env.timeout(random.expovariate(1.0 / 3.0))\n        else:\n            yield env.timeout(random.expovariate(1.0 / 5.0))\n\n        log_event(entity_id, \"resource_use_end\", f\"{stage_name}_service\", env.now, res_id)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, inspector_resource, packager_resource, technician_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 4.0))\n        entity_id += 1\n        env.process(part_process(env, entity_id, inspector_resource, packager_resource, technician_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    inspector_resource = simpy.Resource(env, capacity=1)\n    packager_resource = simpy.Resource(env, capacity=1)\n    technician_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, inspector_resource, packager_resource, technician_resource))\n    env.run(until=800.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 17.17,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 1494
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 4.0802411491,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Quality Inspection_queue",
+          "time": 4.0802411491,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Quality Inspection_service",
+          "time": 4.0802411491,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 4.1815565053,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "Quality Inspection_queue",
+          "time": 4.1815565053,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_end",
+          "event": "Quality Inspection_service",
+          "time": 4.7234892772,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "Packaging_queue",
+          "time": 4.7234892772,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "Packaging_service",
+          "time": 4.7234892772,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "Quality Inspection_service",
+          "time": 4.7234892772,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Part_arrival",
+          "time": 5.191901248,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":4.0802411491,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"Quality Inspection_queue\",\"time\":4.0802411491,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"Quality Inspection_service\",\"time\":4.0802411491,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Part_arrival\",\"time\":4.1815565053,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\"",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc10_normal_dist",
+      "category": "manufacturing",
+      "difficulty": "medium",
+      "source": "SimPy Official Docs \u2014 simplified Machine Shop with normal service",
+      "ir_file": "eval/test_cases/coder/ir/tc10_normal_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef job_process(env, entity_id, cnc_resource):\n    # 1. Job Arrival\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n\n    # 2. CNC Machining Queue\n    log_event(entity_id, \"queue\", \"CNC Machining_queue\", env.now)\n    with cnc_resource.request() as req:\n        yield req\n\n        # 3. CNC Machining Service\n        res_id = cnc_resource.count\n        log_event(entity_id, \"resource_use_start\", \"CNC Machining_service\", env.now, res_id)\n\n        # Normal distribution service time\n        svc_time = random.normalvariate(8.0, 1.5)\n        yield env.timeout(svc_time)\n\n        log_event(entity_id, \"resource_use_end\", \"CNC Machining_service\", env.now, res_id)\n\n    # 4. Job Departure\n    log_event(entity_id, \"departure\", \"Job_departure\", env.now)\n\ndef arrival_generator(env, cnc_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / 2.0))\n        entity_id += 1\n        env.process(job_process(env, entity_id, cnc_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    cnc_resource = simpy.Resource(env, capacity=5)\n    env.process(arrival_generator(env, cnc_resource))\n    env.run(until=2000.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 10.65,
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 20,
+        "event_log_schema": 20,
+        "event_coverage": 30,
+        "statistical_sanity": 20
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": true,
+          "error": null,
+          "stderr_preview": ""
+        },
+        "event_log_schema": {
+          "ok": true,
+          "row_count": 5099
+        },
+        "event_coverage": {
+          "ok": true,
+          "score_fraction": 1.0
+        },
+        "statistical_sanity": {
+          "service_mean_check": {
+            "expected": 8.0,
+            "observed": 8.081,
+            "pct_error": 1.0,
+            "tolerance_pct": 30,
+            "pass": true
+          },
+          "ok": true
+        }
+      },
+      "event_log_preview": [
+        {
+          "entity_id": 1,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "queue",
+          "event": "CNC Machining_queue",
+          "time": 2.0401205745,
+          "resource_id": null
+        },
+        {
+          "entity_id": 1,
+          "event_type": "resource_use_start",
+          "event": "CNC Machining_service",
+          "time": 2.0401205745,
+          "resource_id": 1.0
+        },
+        {
+          "entity_id": 2,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "queue",
+          "event": "CNC Machining_queue",
+          "time": 2.0907782526,
+          "resource_id": null
+        },
+        {
+          "entity_id": 2,
+          "event_type": "resource_use_start",
+          "event": "CNC Machining_service",
+          "time": 2.0907782526,
+          "resource_id": 2.0
+        },
+        {
+          "entity_id": 3,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 4.7579635983,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "queue",
+          "event": "CNC Machining_queue",
+          "time": 4.7579635983,
+          "resource_id": null
+        },
+        {
+          "entity_id": 3,
+          "event_type": "resource_use_start",
+          "event": "CNC Machining_service",
+          "time": 4.7579635983,
+          "resource_id": 3.0
+        },
+        {
+          "entity_id": 4,
+          "event_type": "arrival",
+          "event": "Job_arrival",
+          "time": 4.9398684075,
+          "resource_id": null
+        }
+      ],
+      "exec_stdout": "__EVENT_LOG_JSON__[{\"entity_id\":1,\"event_type\":\"arrival\",\"event\":\"Job_arrival\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"queue\",\"event\":\"CNC Machining_queue\",\"time\":2.0401205745,\"resource_id\":null},{\"entity_id\":1,\"event_type\":\"resource_use_start\",\"event\":\"CNC Machining_service\",\"time\":2.0401205745,\"resource_id\":1.0},{\"entity_id\":2,\"event_type\":\"arrival\",\"event\":\"Job_arrival\",\"time\":2.0907782526,\"resource_id\":null},{\"entity_id\":2,\"event_type\":\"queue\",\"event\":\"CNC Machin",
+      "is_stub": false
+    },
+    {
+      "test_id": "tc11_breakdown",
+      "category": "manufacturing",
+      "difficulty": "hard",
+      "source": "SimPy Official Docs \u2014 Machine Shop with breakdown and repair",
+      "ir_file": "eval/test_cases/coder/ir/tc11_breakdown_ir.json",
+      "model": "qwen2.5:14b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, machines_resource, repairman_resource):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    while True:\n        # 2. Machining Queue\n        log_event(entity_id, \"queue\", \"Machining_queue\", env.now)\n        with machines_resource.request() as req_machines:\n            yield req_machines\n\n            # 3. Machining Service Start\n            res_id = machines_resource.count\n            log_event(entity_id, \"resource_use_start\", \"Machining_service\", env.now, res_id)\n\n            # 4. Machining Service Duration\n            service_time = random.normalvariate(10.0, 2.0)\n            yield env.timeout(service_time)\n\n            # 5. Machining Service End\n            log_event(entity_id, \"resource_use_end\", \"Machining_service\", env.now, res_id)\n\n        # Check for breakdown during machining service\n        if random.expovariate(1 / 300) < machines_resource.capacity:\n            yield env.timeout(random.normalvariate(30.0, 0))\n            log_event(entity_id, \"resource_use_end\", \"Machining_service\", env.now, res_id)\n            repairman_resource.request()\n            with repairman_resource.request() as req_repairman:\n                yield req_repairman\n                log_event(entity_id, \"queue\", \"Repair_queue\", env.now)\n                yield env.timeout(30.0)  # Repair time is constant\n\n        # System Departure\n        log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n        break\n\ndef arrival_generator(env, machines_resource, repairman_resource):\n    entity_id = 0\n    while True:\n        yield env.timeout(1 / 0.1)  # Constant inter-arrival time of 0.1 minutes\n        entity_id += 1\n        env.process(part_process(env, entity_id, machines_resource, repairman_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machines_resource = simpy.Resource(env, capacity=10, preemptive=True)\n    repairman_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, machines_resource, repairman_resource))\n    env.run(until=40320.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 15.22,
+      "error": null,
+      "total_score": 10,
+      "pass": false,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 0,
+        "event_log_schema": 0,
+        "event_coverage": 0,
+        "statistical_sanity": 0
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": false,
+          "error": "Exit code 1: Traceback (most recent call last):\n  File \"/tmp/tmpz9xx0b58.py\", line 67, in <module>\n    run_simulation()\n    ~~~~~~~~~~~~~~^^\n  File \"/tmp/tmpz9xx0b58.py\", line 62, in run_simulation\n    machines_resource = simpy.Resource(env, capacity=10, preemptive=True)\nTypeError: Resource.__init__() got an unexpected keyword argument 'preemptive'\n",
+          "stderr_preview": "Traceback (most recent call last):\n  File \"/tmp/tmpz9xx0b58.py\", line 67, in <module>\n    run_simulation()\n    ~~~~~~~~~~~~~~^^\n  File \"/tmp/tmpz9xx0b58.py\", line 62, in run_simulation\n    machines_resource = simpy.Resource(env, capacity=10, preemptive=True)\nTypeError: Resource.__init__() got an une"
+        },
+        "event_log_schema": {
+          "ok": false,
+          "reason": "event_log is None"
+        },
+        "event_coverage": {
+          "ok": false,
+          "reason": "event_log empty"
+        },
+        "statistical_sanity": {
+          "ok": false,
+          "reason": "no event_log"
+        }
+      },
+      "event_log_preview": [],
+      "exec_stdout": "",
+      "is_stub": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "tc14_zero_duration",
+  "agent": "coder",
+  "category": "edge",
+  "difficulty": "medium",
+  "source": "Very short simulation duration — edge case for empty event log",
+  "ir_file": "eval/test_cases/coder/ir/tc14_zero_dur_ir.json",
+  "expected_events": {
+    "required_event_names": [],
+    "required_event_types": [],
+    "min_entities": 0
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": false,
+    "statistical_sanity": false,
+    "no_stub": true
+  },
+  "notes": "Duration=0.5 min. Event log may be empty but must exist. No crash allowed."
+}

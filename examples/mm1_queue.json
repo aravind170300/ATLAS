@@ -1,0 +1,31 @@
+{
+  "system_name": "M/M/1 Single Server Queue",
+  "description": "Classic M/M/1 queuing system. Customers arrive according to a Poisson process with mean inter-arrival time 2 minutes. Single server with exponential service time averaging 1.5 minutes. System utilisation ρ = 0.75.",
+  "entities": {
+    "name": "Customer",
+    "arrival_distribution": "exponential",
+    "arrival_params": { "mean_interarrival": 2.0 }
+  },
+  "resources": [
+    { "name": "servers", "label": "server", "capacity": 1, "type": "standard" }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_service",
+      "name": "Service",
+      "resource": "servers",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": { "mean": 1.5 },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 500.0,
+    "time_unit": "minutes",
+    "warm_up_period": 50.0,
+    "random_seed": 42,
+    "num_runs": 1
+  }
+}

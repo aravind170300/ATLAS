@@ -1,0 +1,39 @@
+{
+  "id": "tc03_md1_constant",
+  "agent": "coder",
+  "category": "basic",
+  "difficulty": "medium",
+  "source": "Gross & Shortle — M/D/1 Deterministic Service Queue",
+  "ir_file": "eval/test_cases/coder/ir/tc03_md1_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "Drilling_queue",
+      "Drilling_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 10,
+    "service_distribution_check": {
+      "stage_event": "Drilling_service",
+      "distribution": "constant",
+      "expected_mean": 4.0,
+      "tolerance_pct": 1
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "Constant service: all service durations must equal exactly 4.0 min."
+}

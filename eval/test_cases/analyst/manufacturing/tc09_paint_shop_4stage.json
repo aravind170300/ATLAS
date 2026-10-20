@@ -1,0 +1,106 @@
+{
+  "id": "tc09_paint_shop_4stage",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "FactorySimPy — 4-stage mixed-distribution paint line (Source→Prep→Prime→Paint→Dry→Sink)",
+  "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+  "source_params": {
+    "inter_arrival_time": 10.0,
+    "prep_time": 3.0,
+    "primer_mean": 4.0,
+    "paint_mean": 5.0,
+    "dry_time": 8.0,
+    "distributions": ["constant", "exponential", "exponential", "constant"]
+  },
+  "nl_prompt": "A paint shop processes car body panels through 4 sequential stages: surface preparation (exactly 3 minutes), primer application (average 4 minutes, exponential), paint application (average 5 minutes, exponential), and drying (exactly 8 minutes). Panels arrive every 10 minutes on average following a Poisson process. Each stage has one station. Simulate for 960 minutes.",
+  "expected_ir": {
+    "system_name": "Car Body Paint Shop",
+    "description": "4-stage sequential paint shop: Prep (constant 3 min) → Primer (exp 4 min) → Paint (exp 5 min) → Drying (constant 8 min). Panels arrive Poisson (mean IAT 10 min).",
+    "entities": {
+      "name": "Panel",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 10.0 }
+    },
+    "resources": [
+      { "name": "prep_station",    "label": "prep",   "icon": "⚙️", "capacity": 1, "type": "standard" },
+      { "name": "primer_station",  "label": "primer", "icon": "⚙️", "capacity": 1, "type": "standard" },
+      { "name": "paint_station",   "label": "paint",  "icon": "⚙️", "capacity": 1, "type": "standard" },
+      { "name": "drying_station",  "label": "dryer",  "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_prep",
+        "name": "Surface Preparation",
+        "resource": "prep_station",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": { "value": 3.0 },
+        "next_stages": ["stage_primer"],
+        "routing_probabilities": [1.0]
+      },
+      {
+        "stage_id": "stage_primer",
+        "name": "Primer Application",
+        "resource": "primer_station",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 4.0 },
+        "next_stages": ["stage_paint"],
+        "routing_probabilities": [1.0]
+      },
+      {
+        "stage_id": "stage_paint",
+        "name": "Paint Application",
+        "resource": "paint_station",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 5.0 },
+        "next_stages": ["stage_drying"],
+        "routing_probabilities": [1.0]
+      },
+      {
+        "stage_id": "stage_drying",
+        "name": "Drying",
+        "resource": "drying_station",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": { "value": 8.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 960.0,
+      "time_unit": "minutes",
+      "warm_up_period": 96.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution",
+      "stages.1.service_distribution",
+      "stages.2.service_distribution",
+      "stages.3.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 10.0,
+      "stages.0.service_params.value": 3.0,
+      "stages.1.service_params.mean": 4.0,
+      "stages.2.service_params.mean": 5.0,
+      "stages.3.service_params.value": 8.0
+    },
+    "topology": {
+      "num_stages": 4,
+      "num_resources": 4,
+      "stage_0_next": ["stage_primer"],
+      "stage_1_next": ["stage_paint"],
+      "stage_2_next": ["stage_drying"],
+      "stage_3_next": []
+    },
+    "domain_checks": ["resource_capacity_positive", "stable_queue", "routing_sums_to_one"]
+  },
+  "notes": "Hardest extraction challenge in this case: mixed distributions within the same pipeline (constant for Prep and Dry, exponential for Primer and Paint). Model must correctly identify 'exactly N minutes' -> constant vs 'average N minutes' -> exponential. Bottleneck is drying (rho = 8/10 = 0.8)."
+}

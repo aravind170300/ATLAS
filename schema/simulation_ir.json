@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SimulationSpecificationIR",
+  "description": "Formal Intermediate Representation (IR) for translating natural language industrial requirements into SimPy + Vidigi simulations.",
+  "type": "object",
+  "required": ["system_name", "description", "entities", "resources", "stages", "simulation_config"],
+  "properties": {
+    "system_name": {
+      "type": "string",
+      "description": "Human-readable name for the system being simulated.",
+      "example": "3-Station CNC Manufacturing Cell"
+    },
+    "description": {
+      "type": "string",
+      "description": "Brief description of the industrial system."
+    },
+    "entities": {
+      "type": "object",
+      "description": "The type of item flowing through the system.",
+      "required": ["name", "arrival_distribution", "arrival_params"],
+      "properties": {
+        "name": { "type": "string", "example": "Workpiece" },
+        "icon": { "type": "string", "description": "Single contextual emoji for animation entities (e.g. 🤒, 👤, 📦, 🚗).", "example": "📦" },
+        "arrival_distribution": {
+          "type": "string",
+          "enum": ["exponential", "uniform", "constant", "normal"]
+        },
+        "arrival_params": {
+          "type": "object",
+          "properties": {
+            "mean_interarrival": { "type": "number", "description": "Mean time between arrivals (exponential/normal)." },
+            "rate": { "type": "number", "description": "Arrival rate λ (alternative to mean_interarrival)." },
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "std": { "type": "number", "description": "Standard deviation for normal distribution." }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "description": "Pools of servers/machines at each stage.",
+      "items": {
+        "type": "object",
+        "required": ["name", "capacity"],
+        "properties": {
+          "name": { "type": "string", "example": "nurses" },
+          "label": { "type": "string", "description": "Single-unit label for Vidigi icons.", "example": "nurse" },
+          "icon": { "type": "string", "description": "Single contextual emoji for the resource/server (e.g. 👩‍⚕️, 👨‍⚕️, 🤖, ⚙️, 💳).", "example": "👩‍⚕️" },
+          "capacity": { "type": "integer", "minimum": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["standard", "priority", "preemptive"],
+            "default": "standard"
+          },
+          "breakdown": {
+            "type": "object",
+            "description": "Optional machine breakdown/repair parameters (SimPy PreemptiveResource pattern).",
+            "properties": {
+              "mean_time_to_failure": { "type": "number", "description": "Avg time between breakdowns (minutes)." },
+              "repair_distribution": { "type": "string", "enum": ["constant", "exponential", "uniform"], "default": "constant" },
+              "repair_time": { "type": "number", "description": "Mean or fixed repair duration." },
+              "repairman_capacity": { "type": "integer", "default": 1, "description": "Number of repairmen shared across machines." }
+            }
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "description": "Ordered list of processing stages defining the workflow DAG.",
+      "items": {
+        "type": "object",
+        "required": ["stage_id", "name", "resource", "service_distribution", "service_params"],
+        "properties": {
+          "stage_id": { "type": "string", "example": "stage_inspection" },
+          "name": { "type": "string", "example": "Visual Inspection" },
+          "resource": { "type": "string", "description": "References resources[].name" },
+          "queue_direction": {
+            "type": "string",
+            "enum": ["left", "right"],
+            "default": "left",
+            "description": "Direction queue entities stack toward."
+          },
+          "service_distribution": {
+            "type": "string",
+            "enum": ["exponential", "uniform", "triangular", "constant", "normal"]
+          },
+          "service_params": {
+            "type": "object",
+            "properties": {
+              "mean": { "type": "number" },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "mode": { "type": "number", "description": "For triangular distribution." },
+              "value": { "type": "number", "description": "For constant distribution." },
+              "std": { "type": "number", "description": "For normal distribution." }
+            }
+          },
+          "next_stages": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "List of stage_ids this stage routes to."
+          },
+          "routing_probabilities": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0, "maximum": 1 },
+            "description": "Probabilities summing to 1.0 for each next_stage."
+          }
+        }
+      }
+    },
+    "simulation_config": {
+      "type": "object",
+      "required": ["duration", "time_unit"],
+      "properties": {
+        "duration": { "type": "number", "minimum": 1.0 },
+        "time_unit": {
+          "type": "string",
+          "enum": ["seconds", "minutes", "hours", "days"],
+          "default": "minutes"
+        },
+        "warm_up_period": { "type": "number", "default": 0.0 },
+        "random_seed": { "type": "integer", "default": 42 },
+        "num_runs": { "type": "integer", "default": 1, "description": "Number of replications for statistical confidence." }
+      }
+    }
+  }
+}

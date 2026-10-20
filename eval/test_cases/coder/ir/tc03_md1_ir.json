@@ -1,0 +1,41 @@
+{
+  "system_name": "Drill Press Station",
+  "description": "M/D/1 drill press. Parts arrive Poisson (mean IAT 5 min). Exactly 4 minutes to drill.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 5.0
+    }
+  },
+  "resources": [
+    {
+      "name": "drill_press",
+      "label": "drill",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_drilling",
+      "name": "Drilling",
+      "resource": "drill_press",
+      "queue_direction": "left",
+      "service_distribution": "constant",
+      "service_params": {
+        "value": 4.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 500.0,
+    "time_unit": "minutes",
+    "warm_up_period": 50.0,
+    "random_seed": 42
+  }
+}

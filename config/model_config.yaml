@@ -1,0 +1,35 @@
+# LLM Configuration for GenSim-IFM Pipeline
+# Using a single local Ollama model (qwen2.5:7b) for all agents — fully offline.
+
+provider: "ollama"   # Options: ollama | gemini | openai
+
+# ── Ollama (Primary — Local Offline) ─────────────────────────────────────────
+ollama:
+  base_url: "http://localhost:11434"
+  default_model: "qwen2.5:7b"      # Single model for ALL agents
+
+  # Per-agent temperature tuning (lower = more deterministic)
+  temperatures:
+    analyst:   0.1    # Very low — JSON extraction must be precise
+    spatial:   0.0    # Zero — pure math/coordinates
+    coder:     0.3    # Slightly higher — code generation benefits from some creativity
+    verifier:  0.1    # Low — error analysis must be accurate
+    analytics: 0.5    # Higher — narrative writing
+
+  # Ollama generation options
+  options:
+    num_ctx: 8192       # Context window (qwen2.5:7b supports up to 32k)
+    num_predict: 4096   # Max output tokens
+    repeat_penalty: 1.1
+
+# ── Gemini API (Optional fallback — requires GEMINI_API_KEY in .env) ─────────
+gemini:
+  default_model: "gemini-2.0-flash"
+  temperatures:
+    default: 0.2
+
+# ── OpenAI (Optional fallback) ────────────────────────────────────────────────
+openai:
+  default_model: "gpt-4o"
+  temperatures:
+    default: 0.2

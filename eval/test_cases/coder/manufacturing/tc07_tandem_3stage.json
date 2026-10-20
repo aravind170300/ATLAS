@@ -1,0 +1,44 @@
+{
+  "id": "tc07_tandem_3stage",
+  "agent": "coder",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "FactorySimPy — Jackson 3-stage tandem network",
+  "ir_file": "eval/test_cases/coder/ir/tc07_tandem3_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Workpiece_arrival",
+      "Rough Machining_queue",
+      "Rough Machining_service",
+      "Finishing_queue",
+      "Finishing_service",
+      "Quality Inspection_queue",
+      "Quality Inspection_service",
+      "Workpiece_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 10,
+    "stage_order_check": {
+      "entity_must_visit_in_order": [
+        "Rough Machining_queue",
+        "Finishing_queue",
+        "Quality Inspection_queue"
+      ]
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "3-stage Jackson tandem. Entity must pass all 3 stages in order."
+}

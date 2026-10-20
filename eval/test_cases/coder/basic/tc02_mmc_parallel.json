@@ -1,0 +1,39 @@
+{
+  "id": "tc02_mmc_parallel",
+  "agent": "coder",
+  "category": "basic",
+  "difficulty": "easy",
+  "source": "Kleinrock, Queueing Systems Vol.I — M/M/c Queue",
+  "ir_file": "eval/test_cases/coder/ir/tc02_mmc_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "CNC Turning_queue",
+      "CNC Turning_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 5,
+    "service_distribution_check": {
+      "stage_event": "CNC Turning_service",
+      "distribution": "exponential",
+      "expected_mean": 12.0,
+      "tolerance_pct": 30
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "M/M/3 system. resource_id should vary 1-3 across events."
+}

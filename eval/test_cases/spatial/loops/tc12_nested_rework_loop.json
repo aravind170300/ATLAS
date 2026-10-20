@@ -1,0 +1,154 @@
+{
+  "id": "tc12_nested_rework_loop",
+  "agent": "spatial",
+  "category": "loops",
+  "difficulty": "hard",
+  "description": "4-stage process with upstream rework loop: Prep -> Grind -> Polish -> Final QA -> [rework to Grind]",
+  "simulation_ir": {
+    "system_name": "Precision Machining Rework",
+    "description": "Grinding and polishing with feedback loop.",
+    "entities": {
+      "name": "Lens",
+      "icon": "🔍",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 12.0
+      }
+    },
+    "resources": [
+      {
+        "name": "prep_stations",
+        "label": "prep",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "grinders",
+        "label": "grinder",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "polishers",
+        "label": "polisher",
+        "icon": "✨",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "qa_stations",
+        "label": "inspector",
+        "icon": "🔍",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_prep",
+        "name": "Lens Prep",
+        "resource": "prep_stations",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 4.0
+        },
+        "next_stages": [
+          "stage_grind"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_grind",
+        "name": "Rough Grinding",
+        "resource": "grinders",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 8.0
+        },
+        "next_stages": [
+          "stage_polish"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_polish",
+        "name": "Optical Polishing",
+        "resource": "polishers",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 10.0
+        },
+        "next_stages": [
+          "stage_qa"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_qa",
+        "name": "Final QA",
+        "resource": "qa_stations",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 4.0
+        },
+        "next_stages": [
+          "stage_grind"
+        ],
+        "routing_probabilities": [
+          0.15
+        ]
+      }
+    ],
+    "simulation_config": {
+      "duration": 1440.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "loop",
+    "has_rework": true,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 4,
+    "max_stations": 4,
+    "flow_order": [
+      [
+        "stage_prep",
+        "stage_grind"
+      ],
+      [
+        "stage_grind",
+        "stage_polish"
+      ],
+      [
+        "stage_polish",
+        "stage_qa"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "tc08_parallel_lathes_uniform",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "FactorySimPy — M/G/2 parallel machine cell with uniform processing times",
+  "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+  "source_params": {
+    "inter_arrival_time": 12.0,
+    "service_min": 8.0,
+    "service_max": 12.0,
+    "service_mean": 10.0,
+    "num_lathes": 2,
+    "rho": 0.417
+  },
+  "nl_prompt": "A turning cell in a manufacturing plant has 2 identical CNC lathes working in parallel. Parts arrive every 12 minutes on average following a Poisson process. The processing time on each lathe is uniformly distributed between 8 and 12 minutes. Simulate for 800 minutes.",
+  "expected_ir": {
+    "system_name": "Parallel CNC Lathe Cell",
+    "description": "M/G/2 turning cell: 2 parallel CNC lathes. Parts arrive Poisson (mean IAT 12 min). Lathe service time uniform(8, 12) min. Mean service = 10 min. rho ≈ 0.417.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 12.0 }
+    },
+    "resources": [
+      { "name": "cnc_lathes", "label": "lathe", "icon": "⚙️", "capacity": 2, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_turning",
+        "name": "CNC Turning",
+        "resource": "cnc_lathes",
+        "queue_direction": "left",
+        "service_distribution": "uniform",
+        "service_params": { "min": 8.0, "max": 12.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 800.0,
+      "time_unit": "minutes",
+      "warm_up_period": 80.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 12.0,
+      "stages.0.service_params.min": 8.0,
+      "stages.0.service_params.max": 12.0
+    },
+    "capacity_exact": { "resources.0.capacity": 2 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Key challenges: (1) 'between 8 and 12 minutes' -> uniform distribution with min/max params (not exponential), (2) '2 identical CNC lathes' -> single resource with capacity=2, not two separate resources. rho = (1/12)*10/2 = 0.417. Stable."
+}

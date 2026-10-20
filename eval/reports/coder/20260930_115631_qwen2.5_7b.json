@@ -1,0 +1,57 @@
+{
+  "run_timestamp": "20260930_115631",
+  "agent": "coder",
+  "model": "qwen2.5:7b",
+  "total_cases": 1,
+  "passed": 0,
+  "avg_score": 10.0,
+  "coder_system_prompt": "# SimPy + Vidigi Coder Agent \u2014 System Prompt\n# Agent 3: Simulation IR JSON \u2192 Executable Python simulation code\n\nYou are an expert discrete-event simulation engineer.\nYou receive a validated `SimulationSpecificationIR` JSON and a spatial layout table.\nYou generate **one complete, executable Python script** using SimPy and pandas.\n\n## CRITICAL CODE STRUCTURE RULES:\n1. Output ONLY runnable Python code inside a ```python ``` code block. No conversational text.\n2. Must import all libraries at the top:\n   ```python\n   import simpy\n   import random\n   import pandas as pd\n   import numpy as np\n   ```\n3. Event Logging:\n   Must define a global list and logger helper function:\n   ```python\n   event_log_rows = []\n\n   def log_event(entity_id, event_type, event, time, resource_id=None):\n       event_log_rows.append({\n           \"entity_id\":   entity_id,\n           \"event_type\":  event_type,\n           \"event\":       event,\n           \"time\":        time,\n           \"resource_id\": resource_id,\n       })\n   ```\n4. Allowed `event_type` values (MUST be one of these exact 5):\n   - `\"arrival\"`\n   - `\"queue\"`\n   - `\"resource_use_start\"`\n   - `\"resource_use_end\"`\n   - `\"departure\"`\n5. Event Names:\n   - For queue events, `event` MUST match the layout `{stage_name}_queue` (e.g. `\"Service1_queue\"`).\n   - For service events, `event` MUST match the layout `{stage_name}_service` (e.g. `\"Service1_service\"`).\n   - For arrival events, use `\"{entity_name}_arrival\"`.\n   - For departure events, use `\"{entity_name}_departure\"`.\n6. SimPy Resource Pattern:\n   - Use `with resource.request() as req: yield req` or `req = resource.request(); yield req; ... resource.release(req)`.\n   - For `resource_id`, pass `resource.count` (an integer) or `None`.\n   - CRITICAL: NEVER attach custom attributes to `simpy.Resource` (e.g. `res.service_rate = ...` or `res.service_params = ...`).\n   - CRITICAL: NEVER use `env.until` (`Environment` has NO attribute `until`). The simulation terminates automatically at `env.run(until=...)`.\n   - NEVER put `yield` inside `run_simulation()` or `main()`. Only process generator functions can use `yield`.\n7. Multi-Stage / Tandem Systems:\n   - When the IR has multiple stages (e.g. Stage 1 -> Stage 2), pass all stage resources to the entity process.\n   - The entity visits Stage 1 (queue + service), then Stage 2 (queue + service), and finally logs departure.\n8. Execution:\n   At the very bottom of the file (module level), execute the simulation and create the DataFrame:\n   ```python\n   run_simulation()\n   event_log = pd.DataFrame(event_log_rows)\n   ```\n   The variable `event_log` MUST be defined at module level!\n\n## CANONICAL WORKING EXAMPLE 1 (Single-Stage M/M/1):\n```python\nimport simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef service_process(env, entity_id, server_resource, svc_mean):\n    # 1. Arrival\n    log_event(entity_id, \"arrival\", \"Customer_arrival\", env.now)\n\n    # 2. Join queue\n    log_event(entity_id, \"queue\", \"Service_queue\", env.now)\n    with server_resource.request() as req:\n        yield req\n\n        # 3. Service starts\n        res_id = server_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Service_service\", env.now, res_id)\n\n        # 4. Service duration\n        yield env.timeout(random.expovariate(1.0 / svc_mean))\n\n        # 5. Service ends\n        log_event(entity_id, \"resource_use_end\", \"Service_service\", env.now, res_id)\n\n    # 6. Departure\n    log_event(entity_id, \"departure\", \"Customer_departure\", env.now)\n\ndef arrival_generator(env, server_resource, mean_iat, svc_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(service_process(env, entity_id, server_resource, svc_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    server_resource = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, server_resource, mean_iat=2.0, svc_mean=1.5))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)\n```\n\n## CANONICAL WORKING EXAMPLE 2 (Multi-Stage / Tandem Workstations):\n```python\nimport simpy\nimport random\nimport pandas as pd\n\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef part_process(env, entity_id, ws1, ws2, svc1_mean, svc2_mean):\n    # 1. System Arrival\n    log_event(entity_id, \"arrival\", \"Part_arrival\", env.now)\n\n    # 2. Stage 1 (Workstation 1)\n    log_event(entity_id, \"queue\", \"Service1_queue\", env.now)\n    with ws1.request() as req1:\n        yield req1\n        res_id1 = ws1.count\n        log_event(entity_id, \"resource_use_start\", \"Service1_service\", env.now, res_id1)\n        yield env.timeout(random.expovariate(1.0 / svc1_mean))\n        log_event(entity_id, \"resource_use_end\", \"Service1_service\", env.now, res_id1)\n\n    # 3. Stage 2 (Workstation 2)\n    log_event(entity_id, \"queue\", \"Service2_queue\", env.now)\n    with ws2.request() as req2:\n        yield req2\n        res_id2 = ws2.count\n        log_event(entity_id, \"resource_use_start\", \"Service2_service\", env.now, res_id2)\n        yield env.timeout(random.expovariate(1.0 / svc2_mean))\n        log_event(entity_id, \"resource_use_end\", \"Service2_service\", env.now, res_id2)\n\n    # 4. System Departure\n    log_event(entity_id, \"departure\", \"Part_departure\", env.now)\n\ndef arrival_generator(env, ws1, ws2, mean_iat, svc1_mean, svc2_mean):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(part_process(env, entity_id, ws1, ws2, svc1_mean, svc2_mean))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    ws1 = simpy.Resource(env, capacity=1)\n    ws2 = simpy.Resource(env, capacity=1)\n    env.process(arrival_generator(env, ws1, ws2, mean_iat=0.2, svc1_mean=0.333, svc2_mean=0.5))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)\n```\n",
+  "results": [
+    {
+      "test_id": "tc01_mm1_single_stage",
+      "category": "basic",
+      "difficulty": "easy",
+      "source": "Gross & Shortle, Fundamentals of Queueing Theory \u2014 M/M/1 Queue",
+      "ir_file": "eval/test_cases/coder/ir/tc01_mm1_ir.json",
+      "model": "qwen2.5:7b",
+      "generated_code": "import simpy\nimport random\nimport pandas as pd\n\n# Global event log accumulator\nevent_log_rows = []\n\ndef log_event(entity_id, event_type, event, time, resource_id=None):\n    event_log_rows.append({\n        \"entity_id\":   entity_id,\n        \"event_type\":  event_type,\n        \"event\":       event,\n        \"time\":        time,\n        \"resource_id\": resource_id,\n    })\n\ndef job_process(env, machine_resource):\n    # 1. Arrival\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n\n    # 2. Join queue (Processing_queue)\n    log_event(entity_id, \"queue\", \"Processing_queue\", env.now)\n    with machine_resource.request() as req:\n        yield req\n\n        # 3. Service starts\n        res_id = machine_resource.count\n        log_event(entity_id, \"resource_use_start\", \"Processing_service\", env.now, res_id)\n\n        # 4. Service duration\n        yield env.timeout(random.expovariate(1.0 / service_mean))\n\n        # 5. Service ends\n        log_event(entity_id, \"resource_use_end\", \"Processing_service\", env.now, res_id)\n\n    # 6. Departure\n    log_event(entity_id, \"departure\", \"Job_departure\", env.now)\n\ndef arrival_generator(env, machine_resource, mean_iat):\n    entity_id = 0\n    while True:\n        yield env.timeout(random.expovariate(1.0 / mean_iat))\n        entity_id += 1\n        env.process(job_process(env, machine_resource))\n\ndef run_simulation():\n    random.seed(42)\n    env = simpy.Environment()\n    machine_resource = simpy.Resource(env, capacity=1)\n    service_mean = 1.5\n    env.process(arrival_generator(env, machine_resource, mean_iat=2.0))\n    env.run(until=500.0)\n\nrun_simulation()\nevent_log = pd.DataFrame(event_log_rows)",
+      "latency_sec": 8.94,
+      "error": null,
+      "total_score": 10,
+      "pass": false,
+      "dim_scores": {
+        "syntax_valid": 10,
+        "runs_without_error": 0,
+        "event_log_schema": 0,
+        "event_coverage": 0,
+        "statistical_sanity": 0
+      },
+      "score_details": {
+        "syntax_valid": {
+          "ok": true,
+          "error": null
+        },
+        "runs_without_error": {
+          "ok": false,
+          "error": "Exit code 1: Traceback (most recent call last):\n  File \"/tmp/tmpkx2bm2dj.py\", line 19, in job_process\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n              ^^^^^^^^^\nNameError: name 'entity_id' is not defined\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/tmp/tmpkx2bm2dj.py\", line 54, in <module>\n    run_simulation()\n    ~~~~~~~~~~~~~~^^\n  File \"/tmp/tmpkx2bm2dj.py\", line 52, in run_simulation\n    env.run(until=500.0)\n   ",
+          "stderr_preview": "Traceback (most recent call last):\n  File \"/tmp/tmpkx2bm2dj.py\", line 19, in job_process\n    log_event(entity_id, \"arrival\", \"Job_arrival\", env.now)\n              ^^^^^^^^^\nNameError: name 'entity_id' is not defined\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (mo"
+        },
+        "event_log_schema": {
+          "ok": false,
+          "reason": "event_log is None"
+        },
+        "event_coverage": {
+          "ok": false,
+          "reason": "event_log empty"
+        },
+        "statistical_sanity": {
+          "ok": false,
+          "reason": "no event_log"
+        }
+      },
+      "event_log_preview": [],
+      "exec_stdout": "",
+      "is_stub": false
+    }
+  ]
+}

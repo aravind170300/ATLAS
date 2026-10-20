@@ -1,0 +1,28 @@
+{
+  "id": "tc13_vague_ir",
+  "agent": "coder",
+  "category": "edge",
+  "difficulty": "medium",
+  "source": "Minimal vague IR — tests robustness with defaults-only input",
+  "ir_file": "eval/test_cases/coder/ir/tc13_vague_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "departure"
+    ],
+    "min_entities": 1
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": false,
+    "statistical_sanity": false,
+    "no_stub": true
+  },
+  "notes": "Minimal IR with defaults. Code must run and produce event_log DataFrame."
+}

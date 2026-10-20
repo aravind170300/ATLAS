@@ -1,0 +1,41 @@
+{
+  "system_name": "Manufacturing Workstation",
+  "description": "Single-server M/M/1 workstation. Jobs arrive (Poisson, mean IAT 2 min), service exponential mean 1.5 min.",
+  "entities": {
+    "name": "Job",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 2.0
+    }
+  },
+  "resources": [
+    {
+      "name": "machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_processing",
+      "name": "Processing",
+      "resource": "machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 1.5
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 500.0,
+    "time_unit": "minutes",
+    "warm_up_period": 50.0,
+    "random_seed": 42
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "tc02_bank_renege",
+  "category": "basic",
+  "difficulty": "easy",
+  "source": "SimPy Official Documentation — Bank Renege Example",
+  "source_url": "https://simpy.readthedocs.io/en/latest/examples/bank_renege.html",
+  "source_params": {
+    "INTERVAL_CUSTOMERS": 10.0,
+    "TIME_IN_BANK": 12.0,
+    "MIN_PATIENCE": 1,
+    "MAX_PATIENCE": 3,
+    "RANDOM_SEED": 42
+  },
+  "nl_prompt": "Simulate a bank counter with a single teller. Customers arrive on average every 10 minutes following a Poisson process. Each customer is served for an average of 12 minutes (exponentially distributed). Simulate for 500 minutes.",
+  "expected_ir": {
+    "system_name": "Bank Counter",
+    "description": "A single-teller bank. Customers arrive (Poisson, mean IAT 10 min) and are served for an average of 12 minutes.",
+    "entities": {
+      "name": "Customer",
+      "icon": "👤",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 10.0 }
+    },
+    "resources": [
+      { "name": "tellers", "label": "teller", "icon": "💳", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_service",
+        "name": "Teller Service",
+        "resource": "tellers",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 12.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "warm_up_period": 50.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 10.0,
+      "stages.0.service_params.mean": 12.0
+    },
+    "capacity_exact": { "resources.0.capacity": 1 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Note: The original SimPy Bank Renege example also has patience/reneging logic (uniform(1,3) patience). The NL prompt deliberately omits reneging since our IR does not model it. The test focuses on M/M/1 parameter extraction. rho = 10/12 = 0.833 — stable."
+}

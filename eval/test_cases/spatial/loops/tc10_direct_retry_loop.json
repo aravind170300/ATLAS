@@ -1,0 +1,98 @@
+{
+  "id": "tc10_direct_retry_loop",
+  "agent": "spatial",
+  "category": "loops",
+  "difficulty": "medium",
+  "description": "Direct self-retry loop: Testing -> Testing with p=0.15",
+  "simulation_ir": {
+    "system_name": "Component Testing Bench",
+    "description": "Components tested, 15% retested immediately on fail.",
+    "entities": {
+      "name": "Board",
+      "icon": "📟",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 10.0
+      }
+    },
+    "resources": [
+      {
+        "name": "test_benches",
+        "label": "bench",
+        "icon": "🔬",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "packaging_stations",
+        "label": "packager",
+        "icon": "📦",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_test",
+        "name": "Electrical Testing",
+        "resource": "test_benches",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 5.0
+        },
+        "next_stages": [
+          "stage_test",
+          "stage_pack"
+        ],
+        "routing_probabilities": [
+          0.15,
+          0.85
+        ]
+      },
+      {
+        "stage_id": "stage_pack",
+        "name": "Final Packing",
+        "resource": "packaging_stations",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 3.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 600.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "loop",
+    "has_rework": true,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 2,
+    "max_stations": 2,
+    "flow_order": [
+      [
+        "stage_test",
+        "stage_pack"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

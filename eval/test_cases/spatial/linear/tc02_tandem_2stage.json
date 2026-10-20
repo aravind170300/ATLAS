@@ -1,0 +1,96 @@
+{
+  "id": "tc02_tandem_2stage",
+  "agent": "spatial",
+  "category": "linear",
+  "difficulty": "easy",
+  "description": "2-stage sequential tandem line: Drilling -> Milling",
+  "simulation_ir": {
+    "system_name": "Two-Stage CNC Cell",
+    "description": "Parts drilled then milled.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 5.0
+      }
+    },
+    "resources": [
+      {
+        "name": "drill_press",
+        "label": "drill",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "milling_machine",
+        "label": "mill",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_drilling",
+        "name": "Drilling",
+        "resource": "drill_press",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 4.0
+        },
+        "next_stages": [
+          "stage_milling"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_milling",
+        "name": "Milling",
+        "resource": "milling_machine",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 3.5
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 800.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "linear",
+    "has_rework": false,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 2,
+    "max_stations": 2,
+    "flow_order": [
+      [
+        "stage_drilling",
+        "stage_milling"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

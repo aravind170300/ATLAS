@@ -1,0 +1,41 @@
+{
+  "id": "tc04_uniform_service",
+  "agent": "coder",
+  "category": "basic",
+  "difficulty": "medium",
+  "source": "FactorySimPy — M/G/2 parallel machine cell with uniform processing times",
+  "ir_file": "eval/test_cases/coder/ir/tc04_uniform_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "CNC Turning_queue",
+      "CNC Turning_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 5,
+    "service_distribution_check": {
+      "stage_event": "CNC Turning_service",
+      "distribution": "uniform",
+      "expected_mean": 10.0,
+      "tolerance_pct": 30,
+      "uniform_min": 8.0,
+      "uniform_max": 12.0
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "Uniform U(8,12). Service times must all fall within [8,12]."
+}

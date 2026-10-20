@@ -1,0 +1,157 @@
+{
+  "id": "tc08_triage_split_3way",
+  "agent": "spatial",
+  "category": "branching",
+  "difficulty": "hard",
+  "description": "1-to-3 split: Triage -> {Station A, Station B, Station C} (tests vertical canvas bounds)",
+  "simulation_ir": {
+    "system_name": "Emergency Department Triage",
+    "description": "Patients triaged to three distinct doctor clinics.",
+    "entities": {
+      "name": "Patient",
+      "icon": "🤒",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 8.0
+      }
+    },
+    "resources": [
+      {
+        "name": "triage_nurses",
+        "label": "nurse",
+        "icon": "👩‍⚕️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "general_doctors",
+        "label": "doc_gen",
+        "icon": "👨‍⚕️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "acute_doctors",
+        "label": "doc_acute",
+        "icon": "👨‍⚕️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "trauma_doctors",
+        "label": "doc_trauma",
+        "icon": "👨‍⚕️",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_triage",
+        "name": "Triage Nurse",
+        "resource": "triage_nurses",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 4.0
+        },
+        "next_stages": [
+          "stage_general",
+          "stage_acute",
+          "stage_trauma"
+        ],
+        "routing_probabilities": [
+          0.5,
+          0.3,
+          0.2
+        ]
+      },
+      {
+        "stage_id": "stage_general",
+        "name": "General Care",
+        "resource": "general_doctors",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 15.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      },
+      {
+        "stage_id": "stage_acute",
+        "name": "Acute Care",
+        "resource": "acute_doctors",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 20.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      },
+      {
+        "stage_id": "stage_trauma",
+        "name": "Trauma Care",
+        "resource": "trauma_doctors",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 30.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1440.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "fork_join",
+    "has_rework": false,
+    "n_parallel_branches": 3,
+    "required_roles": [
+      "entry",
+      "parallel"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 4,
+    "max_stations": 4,
+    "flow_order": [
+      [
+        "stage_triage",
+        "stage_general"
+      ],
+      [
+        "stage_triage",
+        "stage_acute"
+      ],
+      [
+        "stage_triage",
+        "stage_trauma"
+      ]
+    ],
+    "distinct_y_pairs": [
+      [
+        "stage_general",
+        "stage_acute"
+      ],
+      [
+        "stage_acute",
+        "stage_trauma"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

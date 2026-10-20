@@ -1,0 +1,61 @@
+{
+  "id": "tc14_call_centre_3agents",
+  "category": "operations",
+  "difficulty": "medium",
+  "source": "Erlang C model — call centre operations research (Erlang 1917; see also Gross & Shortle, Ch. 4 — M/M/c in service industry context)",
+  "source_url": "https://www.wiley.com/en-us/Fundamentals+of+Queueing+Theory%2C+5th+Edition-p-9781118943526",
+  "source_params": {
+    "lambda": 0.5,
+    "mu": 0.2,
+    "c": 3,
+    "mean_interarrival": 2.0,
+    "mean_service": 5.0,
+    "rho": 0.833
+  },
+  "nl_prompt": "A customer support call centre has 3 agents handling incoming technical support calls. Calls arrive every 2 minutes on average following a Poisson process. Each call takes an average of 5 minutes to handle (exponentially distributed). Simulate for 480 minutes.",
+  "expected_ir": {
+    "system_name": "Technical Support Call Centre",
+    "description": "M/M/3 call centre. Calls arrive Poisson (mean IAT 2 min). 3 agents, each handling calls for exp mean 5 min. Erlang C model. rho = 0.833.",
+    "entities": {
+      "name": "Call",
+      "icon": "📞",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 2.0 }
+    },
+    "resources": [
+      { "name": "agents", "label": "agent", "icon": "💁", "capacity": 3, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_support",
+        "name": "Call Handling",
+        "resource": "agents",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 5.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 480.0,
+      "time_unit": "minutes",
+      "warm_up_period": 48.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 2.0,
+      "stages.0.service_params.mean": 5.0
+    },
+    "capacity_exact": { "resources.0.capacity": 3 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "M/M/3 (Erlang C). rho = (1/2)*5/3 = 0.833. Stable. Key extraction: '3 agents' -> capacity=3 on a single resource (not 3 separate resources). Domain is operations/service, not manufacturing — entity icon should reflect calls/customers."
+}

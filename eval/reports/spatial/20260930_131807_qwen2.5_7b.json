@@ -1,0 +1,758 @@
+{
+  "run_timestamp": "20260930_131807",
+  "agent": "spatial",
+  "model": "qwen2.5:7b",
+  "total_cases": 4,
+  "passed": 4,
+  "avg_score": 96.25,
+  "spatial_system_prompt": "# Spatial Architect Agent \u2014 System Prompt\n# Agent 2: Topology Classifier \u2014 simulation_ir \u2192 TopologyDescriptor JSON\n\nYou are an expert process flow analyst.\nYou classify the stage routing graph into a structured **TopologyDescriptor** JSON.\n\n## YOUR ONLY JOB\nRead the `stages` and output a single JSON object describing the layout topology.\nOutput ONLY the JSON. No explanation, no markdown text outside the code block.\n\n## TOPOLOGY CLASSIFICATION RULES (Check in strict order!)\n\n### 1. `loop` (CHECK THIS FIRST!)\nExamine each stage and its target `\u2192` list:\nIf ANY target is a stage that appears earlier in the list, OR target is the stage itself (self-retry):\n- `layout_type`: \"loop\"\n- `has_rework`: true\n- `n_parallel_branches`: 0\n- `lanes`: Exactly 2 lanes:\n  Lane 1: `{\"role\": \"main\", \"stage_ids\": [<EVERY stage in the pipeline in order from first to last>]}`\n  Lane 2: `{\"role\": \"loop_back\", \"stage_ids\": [<stage_id that receives the rework or retry>]}`\n- CRITICAL: Self-retry (e.g. stage_A \u2192 stage_A (15%), stage_B (85%)) is ALWAYS a `loop`, NEVER a `fork_join`. It is not parallel execution; it is a retry loop!\n- CRITICAL: A rework loop or retry loop is NEVER \"fork_join\". Do NOT use \"entry\", \"parallel\", or \"exit\" roles for a loop.\n\n### 2. `fork_join`\nOnly if there are NO backward arrows and NO self-retries (all targets are different, forward stages):\nIf a stage splits into 2 or more distinct parallel downstream stages:\n- `layout_type`: \"fork_join\"\n- `has_rework`: false\n- `n_parallel_branches`: count of parallel branches\n- `lanes`: role \"entry\" (diverging stage), roles \"parallel\" (one lane per parallel branch), role \"exit\" (converging or exit stage).\n\n### 3. `linear`\nEvery stage has at most one forward target. No splits, no loops.\n- `layout_type`: \"linear\"\n- `has_rework`: false\n- `n_parallel_branches`: 0\n- `lanes`: `[{\"role\": \"main\", \"stage_ids\": [<all stage_ids in order>]}]`\n\n### 4. `parallel_independent`\nDisjoint independent lines with no shared stages.\n\n## EXAMPLES\n\n### Example 1 (rework loop):\nStages:\n  - stage_cut -> stage_weld\n  - stage_weld -> stage_inspect\n  - stage_inspect -> stage_weld (20%)\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_cut\", \"stage_weld\", \"stage_inspect\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_weld\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 2 (self-retry loop):\nStages:\n  - stage_test -> stage_test (15%), stage_pack (85%)\n  - stage_pack -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_test\", \"stage_pack\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_test\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 3 (linear):\nStages:\n  - stage_a -> stage_b\n  - stage_b -> stage_c\n  - stage_c -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"linear\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_a\", \"stage_b\", \"stage_c\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 4 (fork_join):\nStages:\n  - stage_entry -> stage_branch1 (50%), stage_branch2 (50%)\n  - stage_branch1 -> stage_exit\n  - stage_branch2 -> stage_exit\n  - stage_exit -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"fork_join\",\n  \"lanes\": [\n    {\"role\": \"entry\", \"stage_ids\": [\"stage_entry\"]},\n    {\"role\": \"parallel\", \"stage_ids\": [\"stage_branch1\", \"stage_branch2\"]},\n    {\"role\": \"exit\", \"stage_ids\": [\"stage_exit\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 2\n}\n```\n",
+  "results": [
+    {
+      "test_id": "tc06_probabilistic_split_2way",
+      "category": "branching",
+      "difficulty": "medium",
+      "description": "1-to-2 probabilistic split: Inspection -> [80% Packaging, 20% Rework]",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.47,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_inspection"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_packaging",
+              "stage_rework"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": [
+              "EXIT"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 2,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Quality Inspection_queue",
+          "x": 10,
+          "y": 150,
+          "label": "Queue\nQuality Inspection",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Quality Inspection_service",
+          "x": 80,
+          "y": 150,
+          "label": "Quality Inspection",
+          "resource": "inspectors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        },
+        {
+          "event": "Packaging_queue",
+          "x": 330,
+          "y": 100,
+          "label": "Queue\nPackaging",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Packaging_service",
+          "x": 550,
+          "y": 100,
+          "label": "Packaging",
+          "resource": "packagers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udce6"
+        },
+        {
+          "event": "Rework_queue",
+          "x": 330,
+          "y": 200,
+          "label": "Queue\nRework",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Rework_service",
+          "x": 550,
+          "y": 200,
+          "label": "Rework",
+          "resource": "rework_techs",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd27"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "fork_join",
+            "actual": "fork_join",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 3,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc07_diamond_fork_join",
+      "category": "branching",
+      "difficulty": "hard",
+      "description": "Diamond fork-join: Prep -> {CNC 1, CNC 2} -> Final Assembly",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.42,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_prep"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_cnc1",
+              "stage_cnc2"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": [
+              "stage_assembly"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 2,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Preparation_queue",
+          "x": 10,
+          "y": 150,
+          "label": "Queue\nPreparation",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Preparation_service",
+          "x": 80,
+          "y": 150,
+          "label": "Preparation",
+          "resource": "prep_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd27"
+        },
+        {
+          "event": "CNC Center 1_queue",
+          "x": 330,
+          "y": 100,
+          "label": "Queue\nCNC Center 1",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "CNC Center 1_service",
+          "x": 550,
+          "y": 100,
+          "label": "CNC Center 1",
+          "resource": "cnc1_machines",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "CNC Center 2_queue",
+          "x": 330,
+          "y": 200,
+          "label": "Queue\nCNC Center 2",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "CNC Center 2_service",
+          "x": 550,
+          "y": 200,
+          "label": "CNC Center 2",
+          "resource": "cnc2_machines",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Final Assembly_queue",
+          "x": 800,
+          "y": 150,
+          "label": "Queue\nFinal Assembly",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Final Assembly_service",
+          "x": 1020,
+          "y": 150,
+          "label": "Final Assembly",
+          "resource": "assemblers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd29"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "fork_join",
+            "actual": "fork_join",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 3,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 8,
+            "actual": 8,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc08_triage_split_3way",
+      "category": "branching",
+      "difficulty": "hard",
+      "description": "1-to-3 split: Triage -> {Station A, Station B, Station C} (tests vertical canvas bounds)",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.42,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_triage"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_general",
+              "stage_acute",
+              "stage_trauma"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": []
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 3,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Triage Nurse_queue",
+          "x": 10,
+          "y": 150,
+          "label": "Queue\nTriage Nurse",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Triage Nurse_service",
+          "x": 80,
+          "y": 150,
+          "label": "Triage Nurse",
+          "resource": "triage_nurses",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udc69\u200d\u2695\ufe0f"
+        },
+        {
+          "event": "General Care_queue",
+          "x": 330,
+          "y": 75,
+          "label": "Queue\nGeneral Care",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "General Care_service",
+          "x": 550,
+          "y": 75,
+          "label": "General Care",
+          "resource": "general_doctors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udc68\u200d\u2695\ufe0f"
+        },
+        {
+          "event": "Acute Care_queue",
+          "x": 330,
+          "y": 150,
+          "label": "Queue\nAcute Care",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Acute Care_service",
+          "x": 550,
+          "y": 150,
+          "label": "Acute Care",
+          "resource": "acute_doctors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udc68\u200d\u2695\ufe0f"
+        },
+        {
+          "event": "Trauma Care_queue",
+          "x": 330,
+          "y": 225,
+          "label": "Queue\nTrauma Care",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Trauma Care_service",
+          "x": 550,
+          "y": 225,
+          "label": "Trauma Care",
+          "resource": "trauma_doctors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udc68\u200d\u2695\ufe0f"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "fork_join",
+            "actual": "fork_join",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 3,
+            "actual": 3,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 3,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 8,
+            "actual": 8,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc09_asymmetric_branches",
+      "category": "branching",
+      "difficulty": "hard",
+      "description": "Asymmetric parallel branches: Dispatch -> {Express, (Standard -> Customs)} -> Shipping",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.38,
+      "topology_descriptor": {
+        "layout_type": "fork_join",
+        "lanes": [
+          {
+            "role": "entry",
+            "stage_ids": [
+              "stage_dispatch",
+              "stage_customs"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_express"
+            ]
+          },
+          {
+            "role": "parallel",
+            "stage_ids": [
+              "stage_standard"
+            ]
+          },
+          {
+            "role": "exit",
+            "stage_ids": [
+              "stage_shipping"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 2,
+        "_source": "rule_based",
+        "_is_fallback": true
+      },
+      "event_position_df": [
+        {
+          "event": "Dispatch Sorting_queue",
+          "x": 10,
+          "y": 40,
+          "label": "Queue\nDispatch Sorting",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Dispatch Sorting_service",
+          "x": 80,
+          "y": 40,
+          "label": "Dispatch Sorting",
+          "resource": "dispatch_sorters",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Express Processing_queue",
+          "x": 330,
+          "y": 100,
+          "label": "Queue\nExpress Processing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Express Processing_service",
+          "x": 550,
+          "y": 100,
+          "label": "Express Processing",
+          "resource": "express_lanes",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u26a1"
+        },
+        {
+          "event": "Standard Processing_queue",
+          "x": 330,
+          "y": 200,
+          "label": "Queue\nStandard Processing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Standard Processing_service",
+          "x": 550,
+          "y": 200,
+          "label": "Standard Processing",
+          "resource": "standard_lanes",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\ude9a"
+        },
+        {
+          "event": "Customs Inspection_queue",
+          "x": 10,
+          "y": 260,
+          "label": "Queue\nCustoms Inspection",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Customs Inspection_service",
+          "x": 80,
+          "y": 260,
+          "label": "Customs Inspection",
+          "resource": "customs_officers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udccb"
+        },
+        {
+          "event": "Shipping Dock_queue",
+          "x": 800,
+          "y": 150,
+          "label": "Queue\nShipping Dock",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Shipping Dock_service",
+          "x": 1020,
+          "y": 150,
+          "label": "Shipping Dock",
+          "resource": "shipping_docks",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udea2"
+        }
+      ],
+      "error": null,
+      "total_score": 85,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 10,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 10
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "fork_join",
+            "actual": "fork_join",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 4,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [
+            "stage_standard (x=550) -> stage_customs (x=80) violates left-to-right flow"
+          ],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": false
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 10,
+            "actual": 10,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": false,
+            "source": "rule_based_fallback"
+          },
+          "ok": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "id": "tc11_rework_loop",
+  "agent": "spatial",
+  "category": "loops",
+  "difficulty": "hard",
+  "description": "Multi-stage rework loop: Cut -> Weld -> Inspect -> [rework] Weld",
+  "simulation_ir": {
+    "system_name": "Welding and Rework Cell",
+    "description": "Parts cut, welded, inspected; 20% welded again.",
+    "entities": {
+      "name": "Frame",
+      "icon": "⚙️",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 8.0
+      }
+    },
+    "resources": [
+      {
+        "name": "cutters",
+        "label": "cutter",
+        "icon": "✂️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "welders",
+        "label": "welder",
+        "icon": "🔥",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "inspectors",
+        "label": "inspector",
+        "icon": "🔍",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_cut",
+        "name": "Laser Cutting",
+        "resource": "cutters",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 4.0
+        },
+        "next_stages": [
+          "stage_weld"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_weld",
+        "name": "Arc Welding",
+        "resource": "welders",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 5.0
+        },
+        "next_stages": [
+          "stage_inspect"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_inspect",
+        "name": "Weld Inspection",
+        "resource": "inspectors",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 3.0
+        },
+        "next_stages": [
+          "stage_weld"
+        ],
+        "routing_probabilities": [
+          0.2
+        ]
+      }
+    ],
+    "simulation_config": {
+      "duration": 1000.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "loop",
+    "has_rework": true,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main",
+      "loop_back"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 3,
+    "max_stations": 3,
+    "flow_order": [
+      [
+        "stage_cut",
+        "stage_weld"
+      ],
+      [
+        "stage_weld",
+        "stage_inspect"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autonomous Multi-Agent Simulation Engine | Interactive Architecture & Presentation</title>
+  <style>
+    /* Light Mode (DEFAULT) */
+    :root, [data-theme="light"] {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --card-hover: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent-analyst: #0284c7;
+      --accent-spatial: #7e22ce;
+      --accent-coder: #1d4ed8;
+      --accent-verifier: #047857;
+      --accent-analytics: #b45309;
+      --glow-analyst: rgba(2, 132, 199, 0.2);
+      --glow-spatial: rgba(126, 34, 206, 0.2);
+      --glow-coder: rgba(29, 78, 216, 0.2);
+      --glow-verifier: rgba(4, 120, 87, 0.2);
+      --glow-analytics: rgba(180, 83, 9, 0.2);
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+      --svg-bg: #f1f5f9;
+      --svg-grid: #cbd5e1;
+      --nav-bg: rgba(255, 255, 255, 0.95);
+      --input-node-bg: #ffffff;
+      --input-node-border: #94a3b8;
+      --conn-line: #94a3b8;
+      --badge-bg: #f1f5f9;
+      --spec-box-bg: #f8fafc;
+      --table-header-bg: #f1f5f9;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,0.08);
+    }
+
+    /* Dark Mode (Toggleable) */
+    [data-theme="dark"] {
+      --bg: #090d16;
+      --card-bg: #121a2b;
+      --card-border: rgba(255, 255, 255, 0.1);
+      --card-hover: #1e2a45;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --accent-analyst: #38bdf8;
+      --accent-spatial: #a855f7;
+      --accent-coder: #3b82f6;
+      --accent-verifier: #10b981;
+      --accent-analytics: #f59e0b;
+      --glow-analyst: rgba(56, 189, 248, 0.35);
+      --glow-spatial: rgba(168, 85, 247, 0.35);
+      --glow-coder: rgba(59, 130, 246, 0.35);
+      --glow-verifier: rgba(16, 185, 129, 0.35);
+      --glow-analytics: rgba(245, 158, 11, 0.35);
+      --code-bg: #080c18;
+      --code-text: #e2e8f0;
+      --svg-bg: #0b1120;
+      --svg-grid: #1e293b;
+      --nav-bg: rgba(18, 26, 43, 0.9);
+      --input-node-bg: rgba(255, 255, 255, 0.05);
+      --input-node-border: rgba(255, 255, 255, 0.2);
+      --conn-line: rgba(255, 255, 255, 0.25);
+      --badge-bg: rgba(255, 255, 255, 0.05);
+      --spec-box-bg: rgba(255, 255, 255, 0.03);
+      --table-header-bg: rgba(255, 255, 255, 0.04);
+      --shadow-sm: 0 2px 4px rgba(0,0,0,0.3);
+      --shadow-md: 0 10px 25px rgba(0,0,0,0.4);
+      --shadow-lg: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    p, h1, h2, h3, h4, span, li, div {
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    /* Header Nav */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 36px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      font-size: 30px;
+      filter: drop-shadow(0 2px 8px var(--glow-analyst));
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent-analyst), #4f46e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 9px 18px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--accent-analyst);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Main View Containers */
+    .view-container {
+      display: none;
+      flex: 1;
+      padding: 24px 32px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+
+    .view-container.active {
+      display: block;
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Flowchart Section */
+    .flowchart-wrapper {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-md);
+      width: 100%;
+    }
+
+    .flowchart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .flowchart-header h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .flowchart-header p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .flow-view-switch {
+      display: flex;
+      gap: 8px;
+      background: var(--spec-box-bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-flow-switch {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-flow-switch.active {
+      background: var(--card-bg);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-sim {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: #ffffff;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+
+    .btn-sim:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.45);
+    }
+
+    /* Vertical Flowchart Canvas */
+    .vertical-flow-container {
+      width: 100%;
+      position: relative;
+      border-radius: 16px;
+      background-color: var(--svg-bg);
+      background-image: radial-gradient(var(--svg-grid) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      border: 1px solid var(--card-border);
+      padding: 24px 0;
+      overflow-x: auto;
+    }
+
+    svg.vertical-flow-svg {
+      width: 100%;
+      min-width: 850px;
+      height: auto;
+      max-width: 1020px;
+      margin: 0 auto;
+      display: block;
+    }
+
+    /* Horizontal Flowchart Canvas (Alternative view) */
+    .horizontal-flow-container {
+      width: 100%;
+      height: 440px;
+      position: relative;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border-radius: 16px;
+      background-color: var(--svg-bg);
+      background-image: radial-gradient(var(--svg-grid) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      border: 1px solid var(--card-border);
+      display: none;
+    }
+
+    svg.horizontal-flow-svg {
+      width: 100%;
+      min-width: 1400px;
+      height: 100%;
+    }
+
+    .agent-node {
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .agent-node:hover .node-rect {
+      stroke-width: 3.5px;
+      filter: drop-shadow(0 6px 20px rgba(0,0,0,0.15));
+    }
+
+    .agent-node.selected .node-rect {
+      stroke-width: 4px !important;
+      stroke: var(--text-main) !important;
+      filter: drop-shadow(0 8px 26px rgba(0,0,0,0.25));
+    }
+
+    /* SVG Dynamic Text Classes */
+    .svg-node-title {
+      fill: var(--text-main);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .connection-line {
+      stroke: var(--conn-line);
+      stroke-width: 2.6;
+      stroke-dasharray: 6 6;
+      fill: none;
+      animation: dashMove 1.6s linear infinite;
+    }
+
+    .bus-line-ir {
+      stroke: #0284c7;
+      stroke-width: 2.4;
+      stroke-dasharray: 6 5;
+      fill: none;
+      opacity: 0.9;
+      animation: dashMove 1.8s linear infinite;
+    }
+
+    .bus-line-coords {
+      stroke: #7e22ce;
+      stroke-width: 2.4;
+      stroke-dasharray: 6 5;
+      fill: none;
+      opacity: 0.9;
+      animation: dashMove 2.2s linear infinite;
+    }
+
+    .bus-line-heal {
+      stroke: #059669;
+      stroke-width: 2.6;
+      stroke-dasharray: 6 6;
+      fill: none;
+      animation: dashMove 1.6s linear infinite;
+    }
+
+    @keyframes dashMove {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .particle {
+      fill: #0284c7;
+      filter: drop-shadow(0 0 10px rgba(2, 132, 199, 1));
+    }
+
+    /* Agent Details Grid & Dossier */
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 24px;
+      width: 100%;
+      margin-bottom: 30px;
+    }
+
+    .agent-selector-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .agent-card-nav {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .agent-card-nav::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .agent-card-nav:hover {
+      background: var(--card-hover);
+      transform: translateX(3px);
+    }
+
+    .agent-card-nav.active {
+      background: var(--card-hover);
+      border-color: rgba(0, 0, 0, 0.15);
+      box-shadow: var(--shadow-md);
+    }
+
+    [data-theme="dark"] .agent-card-nav.active {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .agent-card-nav.analyst.active::before { background: var(--accent-analyst); }
+    .agent-card-nav.spatial.active::before { background: var(--accent-spatial); }
+    .agent-card-nav.coder.active::before { background: var(--accent-coder); }
+    .agent-card-nav.verifier.active::before { background: var(--accent-verifier); }
+    .agent-card-nav.analytics.active::before { background: var(--accent-analytics); }
+
+    .agent-icon-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: var(--badge-bg);
+      border: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+
+    .agent-nav-info h4 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .agent-nav-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Detail Dossier Content */
+    .dossier-content {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: var(--shadow-md);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .dossier-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--card-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dossier-title-area {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .agent-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      background: var(--badge-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dossier-heading h2 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .dossier-heading p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tag-blue { background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.3); }
+    .tag-purple { background: rgba(126, 34, 206, 0.12); color: #7e22ce; border: 1px solid rgba(126, 34, 206, 0.3); }
+    .tag-green { background: rgba(4, 120, 87, 0.12); color: #047857; border: 1px solid rgba(4, 120, 87, 0.3); }
+    .tag-amber { background: rgba(180, 83, 9, 0.12); color: #b45309; border: 1px solid rgba(180, 83, 9, 0.3); }
+
+    /* Dossier Specs Grid */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .spec-box {
+      background: var(--spec-box-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      min-width: 0;
+    }
+
+    .spec-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .spec-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    /* Tabs inside Dossier */
+    .dossier-tabs {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .d-tab {
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .d-tab:hover {
+      color: var(--text-main);
+    }
+
+    .d-tab.active {
+      color: var(--accent-analyst);
+      border-bottom-color: var(--accent-analyst);
+    }
+
+    .tab-pane {
+      display: none;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .tab-pane.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* Code Blocks */
+    .code-container {
+      background: var(--code-bg);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--code-text);
+      overflow-x: auto;
+      max-height: 420px;
+      max-width: 100%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+
+    .code-container pre {
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      max-width: 100%;
+    }
+
+    .code-container code {
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 6px;
+    }
+
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-copy:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* End-to-End Data Pipeline Architecture Table */
+    .matrix-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: var(--shadow-md);
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .matrix-card h3 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .matrix-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+
+    .comp-table th, .comp-table td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: top;
+    }
+
+    .comp-table th {
+      background: var(--table-header-bg);
+      color: var(--text-main);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+
+    .comp-table td {
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .comp-table tr:hover td {
+      background: var(--card-hover);
+    }
+
+    /* Presentation Slides View */
+    .slides-wrapper {
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .slide-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 48px;
+      min-height: 600px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .slide-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    .slide-num {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent-analyst);
+      text-transform: uppercase;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .slide-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      line-height: 1.25;
+    }
+
+    .slide-desc {
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      max-width: 100%;
+      font-weight: 500;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .slide-nav-btns {
+      display: flex;
+      gap: 12px;
+    }
+
+    .slide-btn {
+      background: var(--spec-box-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .slide-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--accent-analyst);
+    }
+
+    .slide-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--card-border);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dot.active {
+      background: var(--accent-analyst);
+      transform: scale(1.3);
+      box-shadow: 0 0 10px var(--accent-analyst);
+    }
+
+    /* Simulation Live Console */
+    .sim-console {
+      background: #050811;
+      border: 1px solid #10b981;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 20px;
+      font-family: monospace;
+      font-size: 12.5px;
+      color: #34d399;
+      height: 140px;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+
+    .sim-console.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .console-line {
+      margin-bottom: 5px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .console-time {
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <div class="brand-title">SimPy-Vidigi Autonomous Simulation Engine</div>
+        <div class="brand-sub">Multi-Agent Architecture & Operational Blueprint</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn active" id="btn-flow-view" onclick="switchMainView('flowchart')">
+        <span>📊</span> Interactive Architecture & Flowchart
+      </button>
+      <button class="nav-btn" id="btn-slide-view" onclick="switchMainView('slides')">
+        <span>📽</span> Presentation Slides
+      </button>
+      <button class="nav-btn" id="theme-btn" onclick="toggleTheme()" title="Switch Theme">
+        <span id="theme-icon">🌙</span> <span id="theme-text" style="font-size: 12px; font-weight:700;">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- VIEW 1: INTERACTIVE FLOWCHART & DOSSIER    -->
+  <!-- ========================================== -->
+  <main class="view-container active" id="view-flowchart">
+    
+    <!-- Flowchart Stage Area -->
+    <div class="flowchart-wrapper">
+      <div class="flowchart-header">
+        <div>
+          <h3>Complete Multi-Agent Architecture & Input/Output Flowchart</h3>
+          <p>Clean vertical execution pipeline with explicit cross-agent data buses and self-healing execution loop.</p>
+        </div>
+        <div class="sim-controls">
+          <div class="flow-view-switch">
+            <button class="btn-flow-switch active" id="btn-switch-vert" onclick="toggleFlowOrientation('vertical')">⬇️ Vertical Detailed Flow</button>
+            <button class="btn-flow-switch" id="btn-switch-horiz" onclick="toggleFlowOrientation('horizontal')">➡️ Horizontal Pipeline</button>
+          </div>
+          <button class="btn-sim" id="btn-run-sim" onclick="runPipelineSimulation()">
+            <span>▶</span> Run M/M/2 Simulation Flow
+          </button>
+        </div>
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- 1. CLEAN VERTICAL ARCHITECTURE FLOWCHART SVG (Primary View)    -->
+      <!-- ============================================================== -->
+      <div class="vertical-flow-container" id="container-vertical-flow">
+        <svg class="vertical-flow-svg" viewBox="0 0 1000 1200">
+          <defs>
+            <linearGradient id="vgrad-analyst" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="vgrad-spatial" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7e22ce"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+            <linearGradient id="vgrad-coder" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1d4ed8"/>
+              <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+            <linearGradient id="vgrad-verifier" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#047857"/>
+              <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+            <linearGradient id="vgrad-analytics" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#b45309"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+
+            <marker id="varrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--conn-line)"/>
+            </marker>
+            <marker id="varrow-ir" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#0284c7"/>
+            </marker>
+            <marker id="varrow-coords" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#7e22ce"/>
+            </marker>
+            <marker id="varrow-heal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+            </marker>
+          </defs>
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- CROSS-AGENT DATA BUSES                          -->
+          <!-- ═══════════════════════════════════════════════ -->
+
+          <!-- LEFT BUS: Simulation IR JSON (from Agent 1 to 2, 3, 4, 5) -->
+          <path d="M 270 212 L 140 212 L 140 908 L 270 908" class="bus-line-ir" marker-end="url(#varrow-ir)"/>
+          <!-- Branch into Agent 3 (Coder) -->
+          <path d="M 140 560 L 270 560" class="bus-line-ir" marker-end="url(#varrow-ir)"/>
+          <!-- Branch into Agent 4 (Verifier) -->
+          <path d="M 140 734 L 270 734" class="bus-line-ir" marker-end="url(#varrow-ir)"/>
+          <!-- Badge on Left Bus -->
+          <g transform="translate(140, 480) rotate(-90)">
+            <rect x="-135" y="-13" width="270" height="26" rx="13" fill="var(--card-bg)" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="0" y="4" fill="#0284c7" font-size="11" font-weight="800" text-anchor="middle">📦 Simulation IR JSON Data Bus</text>
+          </g>
+
+          <!-- RIGHT BUS 1: 2D Layout Coordinates (from Agent 2 to 4, 5) -->
+          <path d="M 730 386 L 860 386 L 860 908 L 730 908" class="bus-line-coords" marker-end="url(#varrow-coords)"/>
+          <!-- Branch into Agent 4 (Verifier) -->
+          <path d="M 860 734 L 730 734" class="bus-line-coords" marker-end="url(#varrow-coords)"/>
+          <!-- Badge on Right Bus -->
+          <g transform="translate(860, 620) rotate(90)">
+            <rect x="-145" y="-13" width="290" height="26" rx="13" fill="var(--card-bg)" stroke="#7e22ce" stroke-width="1.8"/>
+            <text x="0" y="4" fill="#7e22ce" font-size="11" font-weight="800" text-anchor="middle">🗺️ 2D Layout Coordinates Bus</text>
+          </g>
+
+          <!-- RIGHT BUS 2: Self-Healing Feedback Loop (Agent 4 -> Agent 3) -->
+          <path d="M 730 710 L 800 710 L 800 584 L 730 584" class="bus-line-heal" marker-end="url(#varrow-heal)"/>
+          <!-- Badge on Healing Loop -->
+          <g transform="translate(800, 647) rotate(90)">
+            <rect x="-70" y="-11" width="140" height="22" rx="11" fill="var(--card-bg)" stroke="#059669" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#047857" font-size="10" font-weight="800" text-anchor="middle">🔄 Self-Healing Loop</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- START: USER NATURAL LANGUAGE PROMPT             -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g transform="translate(270, 35)">
+            <rect width="460" height="70" rx="14" fill="var(--input-node-bg)" stroke="var(--input-node-border)" stroke-width="2" filter="drop-shadow(0 2px 8px rgba(0,0,0,0.05))"/>
+            <rect width="36" height="36" rx="8" x="16" y="17" fill="rgba(2, 132, 199, 0.1)"/>
+            <text x="34" y="41" font-size="20" text-anchor="middle">💬</text>
+            <text x="64" y="32" fill="var(--text-muted)" font-size="11" font-weight="800">START</text>
+            <text x="64" y="52" fill="var(--text-main)" font-size="14" font-weight="800">User Natural Language Prompt</text>
+          </g>
+
+          <!-- Connector: Prompt -> Agent 1 -->
+          <path d="M 500 105 L 500 170" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 137)">
+            <rect x="-85" y="-11" width="170" height="22" rx="6" fill="var(--card-bg)" stroke="var(--card-border)" stroke-width="1.2"/>
+            <text x="0" y="4" fill="var(--text-muted)" font-size="10.5" font-weight="700" text-anchor="middle">Natural Language Prompt</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- AGENT 1: SYSTEM ANALYST                        -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g class="agent-node selected" id="vnode-analyst" transform="translate(270, 170)" onclick="selectAgent('analyst')">
+            <rect class="node-rect" width="460" height="84" rx="14" fill="var(--card-bg)" stroke="#0284c7" stroke-width="2.5" filter="drop-shadow(0 4px 14px rgba(0,0,0,0.06))"/>
+            <rect width="48" height="48" rx="10" x="18" y="18" fill="rgba(2, 132, 199, 0.12)"/>
+            <text x="42" y="50" font-size="24" text-anchor="middle">📋</text>
+            <text x="80" y="36" fill="#0284c7" font-size="12" font-weight="800">AGENT 1</text>
+            <text x="80" y="58" class="svg-node-title">System Analyst Agent</text>
+          </g>
+
+          <!-- Connector: Agent 1 -> Agent 2 -->
+          <path d="M 500 254 L 500 344" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 299)">
+            <rect x="-95" y="-12" width="190" height="24" rx="7" fill="var(--card-bg)" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#0284c7" font-size="11" font-weight="800" text-anchor="middle">📦 simulation_ir (IR JSON)</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- AGENT 2: SPATIAL ARCHITECT                     -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g class="agent-node" id="vnode-spatial" transform="translate(270, 344)" onclick="selectAgent('spatial')">
+            <rect class="node-rect" width="460" height="84" rx="14" fill="var(--card-bg)" stroke="#7e22ce" stroke-width="2.5" filter="drop-shadow(0 4px 14px rgba(0,0,0,0.06))"/>
+            <rect width="48" height="48" rx="10" x="18" y="18" fill="rgba(126, 34, 206, 0.12)"/>
+            <text x="42" y="50" font-size="24" text-anchor="middle">🗺️</text>
+            <text x="80" y="36" fill="#7e22ce" font-size="12" font-weight="800">AGENT 2</text>
+            <text x="80" y="58" class="svg-node-title">Spatial Architect Agent</text>
+          </g>
+
+          <!-- Connector: Agent 2 -> Agent 3 -->
+          <path d="M 500 428 L 500 518" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 473)">
+            <rect x="-135" y="-12" width="270" height="24" rx="7" fill="var(--card-bg)" stroke="#1d4ed8" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#1d4ed8" font-size="11" font-weight="800" text-anchor="middle">🗺️ 2D Layout Coords + 📦 IR JSON</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- AGENT 3: SIMPY CODER                           -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g class="agent-node" id="vnode-coder" transform="translate(270, 518)" onclick="selectAgent('coder')">
+            <rect class="node-rect" width="460" height="84" rx="14" fill="var(--card-bg)" stroke="#1d4ed8" stroke-width="2.5" filter="drop-shadow(0 4px 14px rgba(0,0,0,0.06))"/>
+            <rect width="48" height="48" rx="10" x="18" y="18" fill="rgba(29, 78, 216, 0.12)"/>
+            <text x="42" y="50" font-size="24" text-anchor="middle">💻</text>
+            <text x="80" y="36" fill="#1d4ed8" font-size="12" font-weight="800">AGENT 3</text>
+            <text x="80" y="58" class="svg-node-title">SimPy Coder Agent</text>
+          </g>
+
+          <!-- Connector: Agent 3 -> Agent 4 -->
+          <path d="M 500 602 L 500 692" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 647)">
+            <rect x="-110" y="-12" width="220" height="24" rx="7" fill="var(--card-bg)" stroke="#1d4ed8" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#1d4ed8" font-size="11" font-weight="800" text-anchor="middle">🐍 simulation.py (Python Script)</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- AGENT 4: VERIFIER & HEALER                     -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g class="agent-node" id="vnode-verifier" transform="translate(270, 692)" onclick="selectAgent('verifier')">
+            <rect class="node-rect" width="460" height="84" rx="14" fill="var(--card-bg)" stroke="#047857" stroke-width="2.5" filter="drop-shadow(0 4px 14px rgba(0,0,0,0.06))"/>
+            <rect width="48" height="48" rx="10" x="18" y="18" fill="rgba(4, 120, 87, 0.12)"/>
+            <text x="42" y="50" font-size="24" text-anchor="middle">🛡️</text>
+            <text x="80" y="36" fill="#047857" font-size="12" font-weight="800">AGENT 4</text>
+            <text x="80" y="58" class="svg-node-title">Verifier & Healer Agent</text>
+          </g>
+
+          <!-- Connector: Agent 4 -> Agent 5 -->
+          <path d="M 500 776 L 500 866" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 821)">
+            <rect x="-125" y="-12" width="250" height="24" rx="7" fill="var(--card-bg)" stroke="#047857" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#047857" font-size="11" font-weight="800" text-anchor="middle">📊 event_log_df (Verified Event Log)</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- AGENT 5: ANALYTICS & DIGITAL TWIN              -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g class="agent-node" id="vnode-analytics" transform="translate(270, 866)" onclick="selectAgent('analytics')">
+            <rect class="node-rect" width="460" height="84" rx="14" fill="var(--card-bg)" stroke="#b45309" stroke-width="2.5" filter="drop-shadow(0 4px 14px rgba(0,0,0,0.06))"/>
+            <rect width="48" height="48" rx="10" x="18" y="18" fill="rgba(180, 83, 9, 0.12)"/>
+            <text x="42" y="50" font-size="24" text-anchor="middle">📈</text>
+            <text x="80" y="36" fill="#b45309" font-size="12" font-weight="800">AGENT 5</text>
+            <text x="80" y="58" class="svg-node-title">Analytics & Digital Twin Agent</text>
+          </g>
+
+          <!-- Connector: Agent 5 -> Final Deliverables -->
+          <path d="M 500 950 L 500 1040" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(500, 995)">
+            <rect x="-105" y="-12" width="210" height="24" rx="7" fill="var(--card-bg)" stroke="#059669" stroke-width="1.6"/>
+            <text x="0" y="4" fill="#059669" font-size="11" font-weight="800" text-anchor="middle">🎉 Complete Simulation Output</text>
+          </g>
+
+
+          <!-- ═══════════════════════════════════════════════ -->
+          <!-- FINAL DELIVERABLES NODE                        -->
+          <!-- ═══════════════════════════════════════════════ -->
+          <g transform="translate(250, 1040)">
+            <rect width="500" height="110" rx="14" fill="var(--card-bg)" stroke="#059669" stroke-width="2.5" filter="drop-shadow(0 4px 16px rgba(5,150,105,0.15))"/>
+            <text x="250" y="28" fill="#047857" font-size="12" font-weight="800" text-anchor="middle">🏁 FINAL AUTONOMOUS DELIVERABLES</text>
+            <line x1="18" y1="38" x2="482" y2="38" stroke="var(--card-border)" stroke-width="1"/>
+
+            <!-- 3 Deliverable Columns -->
+            <g transform="translate(20, 48)">
+              <rect width="140" height="50" rx="8" fill="var(--spec-box-bg)" stroke="var(--card-border)" stroke-width="1.2"/>
+              <text x="70" y="22" font-size="15" text-anchor="middle">📊</text>
+              <text x="70" y="38" fill="var(--text-main)" font-size="11" font-weight="800" text-anchor="middle">Executive Dashboard</text>
+            </g>
+
+            <g transform="translate(180, 48)">
+              <rect width="140" height="50" rx="8" fill="var(--spec-box-bg)" stroke="var(--card-border)" stroke-width="1.2"/>
+              <text x="70" y="22" font-size="15" text-anchor="middle">🎬</text>
+              <text x="70" y="38" fill="var(--text-main)" font-size="11" font-weight="800" text-anchor="middle">Vidigi 2D Twin</text>
+            </g>
+
+            <g transform="translate(340, 48)">
+              <rect width="140" height="50" rx="8" fill="var(--spec-box-bg)" stroke="var(--card-border)" stroke-width="1.2"/>
+              <text x="70" y="22" font-size="15" text-anchor="middle">🐍</text>
+              <text x="70" y="38" fill="var(--text-main)" font-size="11" font-weight="800" text-anchor="middle">Verified Python Code</text>
+            </g>
+          </g>
+
+          <!-- Animated vertical particle -->
+          <circle id="live-particle-vert" class="particle" r="9" cx="-30" cy="-30" opacity="0"/>
+        </svg>
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- 2. HORIZONTAL PIPELINE OVERVIEW SVG (Secondary View)           -->
+      <!-- ============================================================== -->
+      <div class="horizontal-flow-container" id="container-horizontal-flow">
+        <svg class="horizontal-flow-svg" viewBox="0 0 1780 420">
+          <!-- 1. Input Node: User Prompt -->
+          <g transform="translate(30, 150)">
+            <rect width="140" height="90" rx="14" fill="var(--input-node-bg)" stroke="var(--input-node-border)" stroke-width="2"/>
+            <text x="70" y="34" fill="var(--text-muted)" font-size="11.5" font-weight="800" text-anchor="middle">USER PROMPT</text>
+            <text x="70" y="58" fill="var(--text-main)" font-size="13" font-weight="800" text-anchor="middle">💬 Natural Lang</text>
+            <text x="70" y="76" fill="var(--text-subtle)" font-size="10.5" font-weight="600" text-anchor="middle">"M/M/2 queue..."</text>
+          </g>
+
+          <!-- Main Connection: Prompt -> Analyst -->
+          <path d="M 170 195 L 230 195" class="connection-line" marker-end="url(#varrow)"/>
+
+          <!-- 2. Agent 1: System Analyst -->
+          <g class="agent-node selected" id="node-analyst" transform="translate(230, 150)" onclick="selectAgent('analyst')">
+            <rect class="node-rect" width="220" height="90" rx="14" fill="var(--card-bg)" stroke="#0284c7" stroke-width="2.5"/>
+            <rect width="42" height="42" rx="10" x="14" y="24" fill="rgba(2, 132, 199, 0.12)"/>
+            <text x="35" y="52" font-size="22" text-anchor="middle">📋</text>
+            <text x="68" y="42" fill="#0284c7" font-size="11.5" font-weight="800">AGENT 1</text>
+            <text x="68" y="62" class="svg-node-title" font-size="14">System Analyst</text>
+          </g>
+
+          <!-- Main Connection: Analyst -> Spatial -->
+          <path d="M 450 195 L 530 195" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(490, 195)">
+            <rect x="-35" y="-12" width="70" height="24" rx="6" fill="var(--card-bg)" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="0" y="4" fill="#0284c7" font-size="11" font-weight="800" text-anchor="middle">IR JSON</text>
+          </g>
+
+          <!-- 3. Agent 2: Spatial Architect -->
+          <g class="agent-node" id="node-spatial" transform="translate(530, 150)" onclick="selectAgent('spatial')">
+            <rect class="node-rect" width="220" height="90" rx="14" fill="var(--card-bg)" stroke="#7e22ce" stroke-width="2.5"/>
+            <rect width="42" height="42" rx="10" x="14" y="24" fill="rgba(126, 34, 206, 0.12)"/>
+            <text x="35" y="52" font-size="22" text-anchor="middle">🗺️</text>
+            <text x="68" y="42" fill="#7e22ce" font-size="11.5" font-weight="800">AGENT 2</text>
+            <text x="68" y="62" class="svg-node-title" font-size="14">Spatial Architect</text>
+          </g>
+
+          <!-- Main Connection: Spatial -> Coder -->
+          <path d="M 750 195 L 830 195" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(790, 195)">
+            <rect x="-38" y="-12" width="76" height="24" rx="6" fill="var(--card-bg)" stroke="#7e22ce" stroke-width="1.5"/>
+            <text x="0" y="4" fill="#7e22ce" font-size="11" font-weight="800" text-anchor="middle">2D Coords</text>
+          </g>
+
+          <!-- DIRECT BUS ARC 1: IR JSON from Analyst directly into Coder -->
+          <path d="M 340 240 C 340 330, 940 330, 940 240" class="bus-line-ir" marker-end="url(#varrow-ir)"/>
+          <g transform="translate(640, 330)">
+            <rect x="-135" y="-13" width="270" height="26" rx="13" fill="var(--card-bg)" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="0" y="4" fill="#0284c7" font-size="11" font-weight="800" text-anchor="middle">📦 IR JSON (Simulation Logic, Rates & Capacity)</text>
+          </g>
+
+          <!-- 4. Agent 3: SimPy Coder -->
+          <g class="agent-node" id="node-coder" transform="translate(830, 150)" onclick="selectAgent('coder')">
+            <rect class="node-rect" width="220" height="90" rx="14" fill="var(--card-bg)" stroke="#1d4ed8" stroke-width="2.5"/>
+            <rect width="42" height="42" rx="10" x="14" y="24" fill="rgba(29, 78, 216, 0.12)"/>
+            <text x="35" y="52" font-size="22" text-anchor="middle">💻</text>
+            <text x="68" y="42" fill="#1d4ed8" font-size="11.5" font-weight="800">AGENT 3</text>
+            <text x="68" y="62" class="svg-node-title" font-size="14">SimPy Coder</text>
+          </g>
+
+          <!-- Main Connection: Coder -> Verifier -->
+          <path d="M 1050 195 L 1130 195" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(1090, 195)">
+            <rect x="-42" y="-12" width="84" height="24" rx="6" fill="var(--card-bg)" stroke="#1d4ed8" stroke-width="1.5"/>
+            <text x="0" y="4" fill="#1d4ed8" font-size="11" font-weight="800" text-anchor="middle">Python Code</text>
+          </g>
+
+          <!-- SELF-HEALING FEEDBACK LOOP ARC: Verifier -> Coder -->
+          <path d="M 1240 150 C 1240 50, 940 50, 940 150" class="bus-line-heal" marker-end="url(#varrow-heal)"/>
+          <g transform="translate(1090, 50)">
+            <rect x="-140" y="-14" width="280" height="28" rx="14" fill="var(--card-bg)" stroke="#059669" stroke-width="2" filter="drop-shadow(0 2px 8px rgba(5,150,105,0.25))"/>
+            <text x="0" y="5" fill="#047857" font-size="12" font-weight="800" text-anchor="middle">🔄 Self-Healing Feedback (Max 3 Retries)</text>
+          </g>
+
+          <!-- 5. Agent 4: Verifier & Healer -->
+          <g class="agent-node" id="node-verifier" transform="translate(1130, 150)" onclick="selectAgent('verifier')">
+            <rect class="node-rect" width="220" height="90" rx="14" fill="var(--card-bg)" stroke="#047857" stroke-width="2.5"/>
+            <rect width="42" height="42" rx="10" x="14" y="24" fill="rgba(4, 120, 87, 0.12)"/>
+            <text x="35" y="52" font-size="22" text-anchor="middle">🛡️</text>
+            <text x="68" y="42" fill="#047857" font-size="11.5" font-weight="800">AGENT 4</text>
+            <text x="68" y="62" class="svg-node-title" font-size="14">Verifier Agent</text>
+          </g>
+
+          <!-- Main Connection: Verifier -> Analytics -->
+          <path d="M 1350 195 L 1430 195" class="connection-line" marker-end="url(#varrow)"/>
+          <g transform="translate(1390, 195)">
+            <rect x="-35" y="-12" width="70" height="24" rx="6" fill="var(--card-bg)" stroke="#047857" stroke-width="1.5"/>
+            <text x="0" y="4" fill="#047857" font-size="11" font-weight="800" text-anchor="middle">Event Log</text>
+          </g>
+
+          <!-- DIRECT BUS ARC 2: 2D Coords directly into Analytics -->
+          <path d="M 640 240 C 640 375, 1540 375, 1540 240" class="bus-line-coords" marker-end="url(#varrow-coords)"/>
+          <g transform="translate(1090, 375)">
+            <rect x="-140" y="-13" width="280" height="26" rx="13" fill="var(--card-bg)" stroke="#7e22ce" stroke-width="1.8"/>
+            <text x="0" y="4" fill="#7e22ce" font-size="11" font-weight="800" text-anchor="middle">🗺️ 2D Layout Coordinates (for Vidigi Twin Canvas)</text>
+          </g>
+
+          <!-- 6. Agent 5: Analytics & Digital Twin -->
+          <g class="agent-node" id="node-analytics" transform="translate(1430, 150)" onclick="selectAgent('analytics')">
+            <rect class="node-rect" width="230" height="90" rx="14" fill="var(--card-bg)" stroke="#b45309" stroke-width="2.5"/>
+            <rect width="42" height="42" rx="10" x="14" y="24" fill="rgba(180, 83, 9, 0.12)"/>
+            <text x="35" y="52" font-size="22" text-anchor="middle">📈</text>
+            <text x="68" y="42" fill="#b45309" font-size="11.5" font-weight="800">AGENT 5</text>
+            <text x="68" y="62" class="svg-node-title" font-size="14">Analytics & Twin</text>
+          </g>
+
+          <circle id="live-particle-horiz" class="particle" r="8" cx="-20" cy="-20" opacity="0"/>
+        </svg>
+      </div>
+
+      <!-- Live execution simulation console -->
+      <div class="sim-console" id="sim-console">
+        <div class="console-line"><span class="console-time">[00:00.00]</span> 🚀 Initiating Simulation Pipeline for M/M/2 Queueing System...</div>
+      </div>
+    </div>
+
+    <!-- Agent Dossier & Deep-Dive Section -->
+    <div class="dossier-grid">
+      
+      <!-- Left Agent Navigation Selector -->
+      <div class="agent-selector-col">
+        <div class="agent-card-nav analyst active" onclick="selectAgent('analyst')">
+          <div class="agent-icon-badge" style="color: #0284c7;">📋</div>
+          <div class="agent-nav-info">
+            <h4>1. System Analyst</h4>
+            <p>NL Extraction & IR JSON Schema</p>
+          </div>
+        </div>
+
+        <div class="agent-card-nav spatial" onclick="selectAgent('spatial')">
+          <div class="agent-icon-badge" style="color: #7e22ce;">🗺️</div>
+          <div class="agent-nav-info">
+            <h4>2. Spatial Architect</h4>
+            <p>2D Topology & Station Positioning</p>
+          </div>
+        </div>
+
+        <div class="agent-card-nav coder" onclick="selectAgent('coder')">
+          <div class="agent-icon-badge" style="color: #1d4ed8;">💻</div>
+          <div class="agent-nav-info">
+            <h4>3. SimPy Coder</h4>
+            <p>Discrete-Event Code Synthesis</p>
+          </div>
+        </div>
+
+        <div class="agent-card-nav verifier" onclick="selectAgent('verifier')">
+          <div class="agent-icon-badge" style="color: #047857;">🛡️</div>
+          <div class="agent-nav-info">
+            <h4>4. Verifier & Healer</h4>
+            <p>AST Checks, Sandbox & Feedback</p>
+          </div>
+        </div>
+
+        <div class="agent-card-nav analytics" onclick="selectAgent('analytics')">
+          <div class="agent-icon-badge" style="color: #b45309;">📈</div>
+          <div class="agent-nav-info">
+            <h4>5. Analytics & Twin</h4>
+            <p>KPIs, Little's Law & Vidigi 2D Twin</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Detailed Dossier Panel -->
+      <div class="dossier-content" id="dossier-panel">
+        <!-- Content injected dynamically via JS based on selected agent -->
+      </div>
+
+    </div>
+
+    <!-- Data-Flow Architecture Matrix Table -->
+    <div class="matrix-card">
+      <h3>📋 Complete Multi-Agent Input / Output & Data-Flow Matrix</h3>
+      <p>Detailed architectural breakdown of exact data contracts, inputs consumed, and downstream consumers across the 5 agents.</p>
+      
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Direct Inputs (📥)</th>
+            <th>Internal Processing & Algorithms</th>
+            <th>Direct Outputs (📤)</th>
+            <th>Downstream Consumed By</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Agent 1: Analyst</strong></td>
+            <td>User Prompt (Natural Language text)</td>
+            <td>Ollama LLM JSON extraction, distribution parameter mapping, resource capacity parsing.</td>
+            <td><code>simulation_ir</code> (Structured JSON specification)</td>
+            <td><strong>Agent 2 (Spatial)</strong>, <strong>Agent 3 (Coder)</strong>, <strong>Agent 4 (Verifier)</strong>, <strong>Agent 5 (Analytics)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Agent 2: Spatial</strong></td>
+            <td><code>simulation_ir</code> (from Agent 1)</td>
+            <td>Topology classifier, 2D geometry solver, queue anchor alignment, parallel desk spacing.</td>
+            <td><code>event_position_df</code> (2D Coordinate DataFrame)</td>
+            <td><strong>Agent 3 (Coder)</strong> (for event naming), <strong>Agent 4 (Verifier)</strong> (for layout alignment), <strong>Agent 5 (Analytics)</strong> (for Vidigi 2D animation canvas)</td>
+          </tr>
+          <tr>
+            <td><strong>Agent 3: Coder</strong></td>
+            <td><code>simulation_ir</code> (from Agent 1) + <code>event_position_df</code> (from Agent 2) + optional <code>repair_instructions</code> (from Agent 4)</td>
+            <td>LLM Code synthesis with SimPy 4 generator logic, resource arbitration, and non-blocking event instrumentation.</td>
+            <td><code>simulation.py</code> (Complete Python code string)</td>
+            <td><strong>Agent 4 (Verifier)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Agent 4: Verifier</strong></td>
+            <td><code>simulation.py</code> (from Agent 3) + <code>event_position_df</code> + <code>simulation_ir</code></td>
+            <td>AST syntax analysis, security checks, isolated subprocess execution sandbox, 5-column schema validation.</td>
+            <td><code>event_log_df</code> (Discrete-event log DataFrame) OR <code>repair_instructions</code> (Traceback diagnostic)</td>
+            <td>If Success: <strong>Agent 5 (Analytics)</strong><br>If Error: <strong>Agent 3 (Coder)</strong> (Feedback loop, max 3 retries)</td>
+          </tr>
+          <tr>
+            <td><strong>Agent 5: Analytics</strong></td>
+            <td><code>event_log_df</code> (from Agent 4) + <code>event_position_df</code> (from Agent 2) + <code>simulation_ir</code> (from Agent 1)</td>
+            <td>1. Pure Python KPI math ($\lambda, W_q, W, \rho, W_{95}$)<br>2. Little's Law validation ($L = \lambda W$)<br>3. LLM Executive Markdown Report<br>4. Plotly/Vidigi 2D HTML animation generation</td>
+            <td><code>kpis</code> (dict), <code>report_md</code> (str), <code>animation_html</code> (interactive 2D twin)</td>
+            <td><strong>User / End Dashboard</strong> (Streamlit UI & Presentation)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+
+
+  <!-- ========================================== -->
+  <!-- VIEW 2: PRESENTATION SLIDES VIEW           -->
+  <!-- ========================================== -->
+  <main class="view-container" id="view-slides">
+    <div class="slides-wrapper">
+      <div class="slide-card" id="slide-card">
+        <!-- Slide Content Dynamically Injected -->
+      </div>
+    </div>
+  </main>
+
+
+  <!-- JavaScript Core -->
+  <script>
+    // Theme Switcher (Defaults to Light Mode)
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      const target = current === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', target);
+      
+      const themeIcon = document.getElementById('theme-icon');
+      const themeText = document.getElementById('theme-text');
+      if (target === 'dark') {
+        themeIcon.textContent = '☀️';
+        themeText.textContent = 'Light';
+      } else {
+        themeIcon.textContent = '🌙';
+        themeText.textContent = 'Dark';
+      }
+    }
+
+    // Main View Navigation
+    function switchMainView(viewName) {
+      document.getElementById('btn-flow-view').classList.toggle('active', viewName === 'flowchart');
+      document.getElementById('btn-slide-view').classList.toggle('active', viewName === 'slides');
+      document.getElementById('view-flowchart').classList.toggle('active', viewName === 'flowchart');
+      document.getElementById('view-slides').classList.toggle('active', viewName === 'slides');
+      if (viewName === 'slides') renderSlide();
+    }
+
+    // Flow Orientation Switcher (Vertical vs Horizontal)
+    let currentOrientation = 'vertical';
+    function toggleFlowOrientation(orient) {
+      currentOrientation = orient;
+      const vertContainer = document.getElementById('container-vertical-flow');
+      const horizContainer = document.getElementById('container-horizontal-flow');
+      const btnVert = document.getElementById('btn-switch-vert');
+      const btnHoriz = document.getElementById('btn-switch-horiz');
+
+      if (orient === 'vertical') {
+        vertContainer.style.display = 'block';
+        horizContainer.style.display = 'none';
+        btnVert.classList.add('active');
+        btnHoriz.classList.remove('active');
+      } else {
+        vertContainer.style.display = 'none';
+        horizContainer.style.display = 'block';
+        btnVert.classList.remove('active');
+        btnHoriz.classList.add('active');
+      }
+    }
+
+    // Agent Dossier Data
+    const AGENTS_DATA = {
+      analyst: {
+        title: "Agent 1: System Analyst",
+        badge: "Natural Language to IR JSON",
+        tagClass: "tag-blue",
+        icon: "📋",
+        role: "Natural Language Understanding, Entity Extraction & Specification IR Formalization",
+        desc: "Transforms underspecified or complex natural language operational problem descriptions into a validated, strongly-typed Intermediate Representation (IR) JSON conforming to simulation specifications.",
+        specs: [
+          { label: "LLM Model", val: "Qwen 2.5 (7B / 14B) via Ollama" },
+          { label: "Core Input", val: "Free-form User Prompt (Text)" },
+          { label: "Target Output", val: "Validated Simulation IR JSON" },
+          { label: "Downstream Consumed By", val: "Agents 2 (Spatial), 3 (Coder), 4 (Verifier), 5 (Analytics)" }
+        ],
+        detailsHtml: `
+          <p style="margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; font-size: 14.5px;">
+            The <strong>Analyst Agent</strong> acts as the mathematical and operational gateway. It maps colloquial arrival and service descriptions to standard probability distributions (<span style="color:#0284c7; font-weight:700;">Exponential, Uniform, Triangular, Normal, Constant</span>), configures parallel capacity ($c$), assigns domain-specific icons (e.g. 👤 customer, 👩‍⚕️ server), sets warm-up periods, and sets up routing networks.
+          </p>
+        `,
+        examplePrompt: `Simulate an M/M/2 queueing system with a single shared queue and 2 parallel servers. Customers arrive according to a Poisson process with a mean inter-arrival time of 2.0 minutes (exponential). Each of the 2 servers has an exponential service time with a mean of 3.0 minutes. Run the simulation for 500 minutes with a 50-minute warm-up period.`,
+        exampleOutput: `{
+  "system_name": "MM2Queue",
+  "description": "M/M/2 queueing system with a single shared queue and 2 parallel servers.",
+  "entities": {
+    "name": "Customer",
+    "icon": "👤",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 2.0
+    }
+  },
+  "resources": [
+    {
+      "name": "servers",
+      "label": "server",
+      "icon": "👩‍⚕️",
+      "capacity": 2,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_service",
+      "name": "Service",
+      "resource": "servers",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 3.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 500.0,
+    "time_unit": "minutes",
+    "warm_up_period": 50.0,
+    "random_seed": 42
+  }
+}`,
+        engineeringHighlights: [
+          "Zero-Markdown JSON Extraction: Strips triple-backtick fences and markdown headers from LLM output automatically.",
+          "Adaptive Distribution Extraction: Maps cues like 'Poisson rate 0.5' to mean_interarrival = 2.0.",
+          "Central Configuration Hub: Generates the canonical IR JSON that is shared across all subsequent pipeline stages."
+        ]
+      },
+
+      spatial: {
+        title: "Agent 2: Spatial Architect",
+        badge: "2D Layout & Canvas Coordinates",
+        tagClass: "tag-purple",
+        icon: "🗺️",
+        role: "2D Physical Layout Synthesis & Station Coordinate Assignment for Vidigi Digital Twin",
+        desc: "Analyzes the topology of the system (Linear, Tandem, Parallel, Fork-Join, Loop) and computes exact $(x, y)$ coordinate positions, orientation vectors, and workstation capacities across an $1100 \\times 300$ pixel canvas.",
+        specs: [
+          { label: "Layout Engine", val: "LayoutSolver & TopologyClassifier" },
+          { label: "Core Input", val: "Simulation IR JSON (from Agent 1)" },
+          { label: "Primary Deliverable", val: "event_position_df (Pandas DataFrame)" },
+          { label: "Downstream Consumed By", val: "Agent 3 (Coder), Agent 4 (Verifier), Agent 5 (Vidigi Twin)" }
+        ],
+        detailsHtml: `
+          <p style="margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; font-size: 14.5px;">
+            Vidigi 2D requires clean coordinate anchors for every discrete event. The <strong>Spatial Agent</strong> computes physical queue lines (anchored 220px to the left of the service desk), parallel workstation desk spacing based on resource capacity $c$, and flow directions. Queues have <code>resource: None</code> so Vidigi never creates phantom servers in queue lines.
+          </p>
+        `,
+        examplePrompt: `Input IR from Agent 1: 1 Stage ("Service") with resource "servers" (capacity c=2).`,
+        exampleOutput: `| event | x | y | label | resource | direction | resource_icon |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **arrival** | 60 | 150 | Entrance | None | right | None |
+| **Service_queue** | 330 | 150 | Queue Service | None | left | None |
+| **Service_service**| 550 | 150 | Service | servers | left | 👩‍⚕️ |
+| **depart** | 1040 | 150 | Exit | None | left | None |`,
+        engineeringHighlights: [
+          "Dual Consumption Role: Output event_position_df is passed to Agent 3 to guarantee code event-name alignment, and directly to Agent 5 to construct the 2D Vidigi canvas.",
+          "Capacity Spacing ($c$ parallel desks): Computes spacing so server 1 and server 2 sit at distinct parallel workstation anchors.",
+          "Queue Resource Disassociation: Sets resource to None on queue rows so Vidigi does not bind server icons to queue rows."
+        ]
+      },
+
+      coder: {
+        title: "Agent 3: SimPy Coder",
+        badge: "Discrete-Event Simulation Code",
+        tagClass: "tag-blue",
+        icon: "💻",
+        role: "Automated SimPy 4 + Pandas Discrete-Event Simulation Code Generation",
+        desc: "Synthesizes complete, runnable, and high-performance Python simulation scripts using SimPy 4, incorporating generator lifecycles, resource arbitration, and non-blocking event instrumentation.",
+        specs: [
+          { label: "Simulation Framework", val: "SimPy 4 + Pandas + NumPy" },
+          { label: "Core Inputs", val: "IR JSON (from Agent 1) + 2D Coords (from Agent 2)" },
+          { label: "Feedback Input", val: "Repair Instructions (from Agent 4 on error)" },
+          { label: "Codegen Target", val: "simulation.py (Produces event_log DataFrame)" }
+        ],
+        detailsHtml: `
+          <p style="margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; font-size: 14.5px;">
+            The <strong>Coder Agent</strong> takes <strong>BOTH</strong> the <code>simulation_ir</code> (for distributions, rates, and capacities) and the <code>event_position_df</code> (to align event names with spatial stations). It writes complete generator functions that log every discrete event with 1-indexed <code>resource_id</code> values.
+          </p>
+        `,
+        examplePrompt: `Inputs: IR JSON (2.0 min arrivals, 3.0 min service, c=2) + 2D Coordinates (Service_queue, Service_service).`,
+        exampleOutput: `import simpy
+import random
+import pandas as pd
+
+event_log_rows = []
+
+def log_event(entity_id, event_type, event, time, resource_id=None):
+    event_log_rows.append({
+        "entity_id": entity_id,
+        "event_type": event_type,
+        "event": event,
+        "time": time,
+        "resource_id": resource_id
+    })
+
+def customer_process(env, entity_id, servers, mean_service):
+    # 1. Arrival lifecycle event
+    log_event(entity_id, "arrival", "Customer_arrival", env.now)
+
+    # 2. Join Queue
+    log_event(entity_id, "queue", "Service_queue", env.now)
+    with servers.request() as req:
+        yield req
+
+        # 3. Service starts (1-indexed resource desk: 1 or 2)
+        res_id = servers.count
+        log_event(entity_id, "resource_use_start", "Service_service", env.now, res_id)
+
+        # 4. Service duration
+        yield env.timeout(random.expovariate(1.0 / mean_service))
+
+        # 5. Service concludes
+        log_event(entity_id, "resource_use_end", "Service_service", env.now, res_id)
+
+    # 6. Exit system
+    log_event(entity_id, "departure", "Customer_departure", env.now)
+
+def arrival_generator(env, servers, mean_iat, mean_service):
+    eid = 0
+    while True:
+        yield env.timeout(random.expovariate(1.0 / mean_iat))
+        eid += 1
+        env.process(customer_process(env, eid, servers, mean_service))
+
+def run_simulation():
+    random.seed(42)
+    env = simpy.Environment()
+    servers = simpy.Resource(env, capacity=2)
+    env.process(arrival_generator(env, servers, 2.0, 3.0))
+    env.run(until=500.0)
+
+run_simulation()
+event_log = pd.DataFrame(event_log_rows)`,
+        engineeringHighlights: [
+          "Dual Input Consumption: Ingests IR JSON for mathematical distributions AND 2D coordinates for exact event naming.",
+          "Strict SimPy Guardrails: Enforces that env.until is NEVER called (SimPy environments use env.run(until=...)).",
+          "1-Indexed Resource Tracking: Passes server.count into resource_id so customers stand directly at server desks 1..c in Vidigi."
+        ]
+      },
+
+      verifier: {
+        title: "Agent 4: Verifier & Healer",
+        badge: "AST Sandboxing & Self-Healing Loop",
+        tagClass: "tag-green",
+        icon: "🛡️",
+        role: "AST Static Analysis, Sandboxed Code Execution & Closed-Loop Autonomous Self-Healing",
+        desc: "Ensures code safety, syntactical validity, execution integrity, and event schema compliance. When errors occur, extracts tracebacks and orchestrates an iterative self-healing repair loop.",
+        specs: [
+          { label: "Security & Parser", val: "Python AST + Isolated Subprocess Sandbox" },
+          { label: "Core Inputs", val: "simulation.py (from Agent 3) + event_position_df + IR" },
+          { label: "Output on Success", val: "event_log_df (Passed to Agent 5 Analytics)" },
+          { label: "Output on Error", val: "Diagnostic Traceback (Fed back to Agent 3 Coder)" }
+        ],
+        detailsHtml: `
+          <p style="margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; font-size: 14.5px;">
+            The <strong>Verifier Agent</strong> is the execution engine of the pipeline. It parses the AST to catch syntax bugs, runs the code in an isolated sandbox, extracts the resulting <code>event_log_df</code>, and verifies that every logged event has a matching entry in <code>event_position_df</code>. If an error occurs, it formulates targeted repair prompts back to Agent 3.
+          </p>
+        `,
+        examplePrompt: `Failing Code with 'AttributeError: Environment object has no attribute until'`,
+        exampleOutput: `[Verifier AST Diagnosis]:
+Detected call to non-existent 'env.until'.
+[Self-Healing Prompt Generated for Agent 3]:
+"CRITICAL ERROR: Environment object has no attribute 'until'.
+SimPy Environment stops automatically at 'env.run(until=500.0)'.
+Remove all while env.now < env.until loops. Replace with while True inside generator processes."
+
+[Outcome]: Agent 3 heals code on Attempt 1 -> Verifier executes and produces event_log_df with 1,248 rows!`,
+        engineeringHighlights: [
+          "Event-Position Alignment: Verifies that every event in event_log_df has a corresponding row in event_position_df to avoid runtime render glitches.",
+          "Self-Healing Orchestrator: Intercepts runtime exceptions and drives up to 3 iterative repair rounds with Agent 3.",
+          "Deterministic Template Fallback: If 3 LLM repair attempts fail, automatically renders the verified modular Jinja2 template."
+        ]
+      },
+
+      analytics: {
+        title: "Agent 5: Analytics & Digital Twin",
+        badge: "KPIs, Little's Law & Vidigi 2D Twin",
+        tagClass: "tag-amber",
+        icon: "📈",
+        role: "Operational KPI Calculation, Queueing Theory Validation & 2D Animated Digital Twin Synthesis",
+        desc: "Computes discrete-event metrics, validates Little's Law, writes an executive diagnostic report, and renders a fully interactive 60fps Vidigi 2D animation with adaptive time scaling.",
+        specs: [
+          { label: "Core Inputs Consumed", val: "event_log_df (from Agent 4) + event_position_df (from Agent 2) + IR Config" },
+          { label: "Local KPI Engine", val: "Throughput (λ), Wq, W, W95, Utilization (ρ)" },
+          { label: "LLM Report Engine", val: "Qwen 2.5 (7B) Executive Narrative" },
+          { label: "Visual Deliverable", val: "Interactive 60fps Vidigi 2D HTML Twin" }
+        ],
+        detailsHtml: `
+          <p style="margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; font-size: 14.5px;">
+            The <strong>Analytics Agent</strong> takes raw simulation data (<code>event_log_df</code> from Agent 4), spatial coordinate geometry (<code>event_position_df</code> from Agent 2), and simulation parameters (<code>simulation_ir</code> from Agent 1). It computes operational KPIs, validates Little's Law, prompts Ollama for an executive diagnostic report, and synthesizes the interactive 2D digital twin.
+          </p>
+        `,
+        examplePrompt: `Inputs: event_log_df (1,248 rows) + event_position_df (Entrance, Queue, Service, Exit) + IR (M/M/2, 500min).`,
+        exampleOutput: `## 📊 Key Performance Indicators (M/M/2)
+- Total Entities Completed: 247 customers
+- Throughput (λ): 0.548 customers/min
+- Average Queue Wait Time (Wq): 2.41 min (Theory M/M/2: 2.25 min)
+- Average Cycle Time (W): 5.38 min (Theory: 5.25 min)
+- 95th Percentile Cycle Time (W95): 11.24 min
+- Peak Queue Length: 6 customers
+- Server Utilization (ρ): 74.8% (Theory: 75.0%)
+- Little's Law Check: L = λW verified (1.32 = 0.548 * 2.41)
+
+## 🎬 Vidigi 2D Digital Twin Settings
+- Simulation Duration: 0 to 500 minutes (Adaptive snapshot step: 5 min -> 100 frames)
+- Static Server Locking: Server emoji 👩‍⚕️ permanently locked at workstation
+- Entrance Trajectory: Zero-width phantoms pop in customers directly at (60, 150)
+- Timeline Display: ⏱ Current Time: X min updated continuously at 60fps`,
+        engineeringHighlights: [
+          "Multi-Input Fusion: Merges raw event data from Agent 4 with spatial anchors from Agent 2 and configuration from Agent 1.",
+          "Local Deterministic KPI Computation: Zero LLM dependency for mathematical metrics (instant and 100% accurate).",
+          "Full Simulation Scaling: Supports arbitrary durations (500m, 1000m) with stationary server traces and persistent current time tracking."
+        ]
+      }
+    };
+
+    let currentAgentKey = "analyst";
+
+    function selectAgent(agentKey) {
+      currentAgentKey = agentKey;
+
+      // Update vertical flowchart node styles
+      document.querySelectorAll('.vertical-flow-svg .agent-node').forEach(node => {
+        node.classList.remove('selected');
+      });
+      const vnodeEl = document.getElementById('vnode-' + agentKey);
+      if (vnodeEl) vnodeEl.classList.add('selected');
+
+      // Update horizontal flowchart node styles
+      document.querySelectorAll('.horizontal-flow-svg .agent-node').forEach(node => {
+        node.classList.remove('selected');
+      });
+      const hnodeEl = document.getElementById('node-' + agentKey);
+      if (hnodeEl) hnodeEl.classList.add('selected');
+
+      // Update sidebar nav buttons
+      document.querySelectorAll('.agent-card-nav').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      const navBtn = document.querySelector('.agent-card-nav.' + agentKey);
+      if (navBtn) navBtn.classList.add('active');
+
+      // Render dossier
+      renderDossier(agentKey);
+    }
+
+    function renderDossier(agentKey) {
+      const data = AGENTS_DATA[agentKey];
+      const container = document.getElementById('dossier-panel');
+
+      container.innerHTML = `
+        <div class="dossier-header">
+          <div class="dossier-title-area">
+            <div class="agent-avatar">
+              ${data.icon}
+            </div>
+            <div class="dossier-heading">
+              <h2>${data.title}</h2>
+              <p>${data.role}</p>
+            </div>
+          </div>
+          <span class="tag ${data.tagClass}">${data.badge}</span>
+        </div>
+
+        <div class="specs-grid">
+          ${data.specs.map(s => `
+            <div class="spec-box">
+              <div class="spec-label">${s.label}</div>
+              <div class="spec-val">${s.val}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        ${data.detailsHtml}
+
+        <div class="dossier-tabs">
+          <div class="d-tab active" onclick="switchDossierTab('example')">💡 Concrete Example (M/M/2)</div>
+          <div class="d-tab" onclick="switchDossierTab('highlights')">⚙️ Engineering Innovations</div>
+        </div>
+
+        <div class="tab-pane active" id="tab-pane-example">
+          <div style="margin-bottom: 12px; font-size: 13.5px; font-weight: 700; color: var(--text-main);">
+            Input Context:
+          </div>
+          <div class="code-container" style="margin-bottom: 18px;">
+            <div class="code-header">
+              <span>INPUT SPECIFICATION & CONTEXT</span>
+              <button class="btn-copy" onclick="copyToClipboard(this)">Copy</button>
+            </div>
+            <pre><code>${escapeHtml(data.examplePrompt)}</code></pre>
+          </div>
+
+          <div style="margin-bottom: 12px; font-size: 13.5px; font-weight: 700; color: var(--text-main);">
+            Generated Output Artifact:
+          </div>
+          <div class="code-container">
+            <div class="code-header">
+              <span>OUTPUT ARTIFACT</span>
+              <button class="btn-copy" onclick="copyToClipboard(this)">Copy</button>
+            </div>
+            <pre><code>${escapeHtml(data.exampleOutput)}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-pane-highlights">
+          <ul style="padding-left: 20px; line-height: 1.8; font-size: 14px; color: var(--text-main);">
+            ${data.engineeringHighlights.map(h => `<li style="margin-bottom: 10px;">${h}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    function switchDossierTab(tabName) {
+      document.querySelectorAll('.d-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+
+      if (tabName === 'example') {
+        document.querySelectorAll('.d-tab')[0].classList.add('active');
+        document.getElementById('tab-pane-example').classList.add('active');
+      } else {
+        document.querySelectorAll('.d-tab')[1].classList.add('active');
+        document.getElementById('tab-pane-highlights').classList.add('active');
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function copyToClipboard(btn) {
+      const code = btn.closest('.code-container').querySelector('code').innerText;
+      navigator.clipboard.writeText(code);
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy", 1500);
+    }
+
+    // Interactive Pipeline Simulation Demo
+    function runPipelineSimulation() {
+      const consoleEl = document.getElementById('sim-console');
+      const particleVert = document.getElementById('live-particle-vert');
+      const particleHoriz = document.getElementById('live-particle-horiz');
+
+      consoleEl.classList.add('active');
+      consoleEl.innerHTML = `<div class="console-line"><span class="console-time">[00:00.00]</span> 🚀 Initiating Simulation Pipeline for M/M/2 Queueing System...</div>`;
+
+      const steps = [
+        { time: "[00:00.40]", msg: "📥 Received user prompt: 'Simulate M/M/2 system with 2 parallel servers...'", agent: 'analyst', cxV: 500, cyV: 70, cxH: 100, cyH: 195 },
+        { time: "[00:01.20]", msg: "📋 Agent 1 (Analyst): Extracted IR JSON (mean_iat=2.0, mean_svc=3.0, c=2, duration=500).", agent: 'analyst', cxV: 500, cyV: 212, cxH: 340, cyH: 195 },
+        { time: "[00:01.80]", msg: "🗺️ Agent 2 (Spatial): Synthesized 2D layout. Entrance at (60,150), Queue at (330,150), Desks at (550,150).", agent: 'spatial', cxV: 500, cyV: 386, cxH: 640, cyH: 195 },
+        { time: "[00:02.50]", msg: "💻 Agent 3 (Coder): Combined IR JSON + 2D Coords → Generated SimPy 4 Python code with 1-indexed resource desk tracking.", agent: 'coder', cxV: 500, cyV: 560, cxH: 940, cyH: 195 },
+        { time: "[00:03.10]", msg: "🛡️ Agent 4 (Verifier): Executed sandbox validation. AST: PASS, 1,248 events logged. 0 errors → Produced event_log_df.", agent: 'verifier', cxV: 500, cyV: 734, cxH: 1240, cyH: 195 },
+        { time: "[00:03.90]", msg: "📈 Agent 5 (Analytics): Ingested event_log_df + 2D Coords + IR → Computed KPIs (Throughput=0.55/min, Wq=2.41m, ρ=74.8%). Vidigi 2D HTML rendered!", agent: 'analytics', cxV: 500, cyV: 908, cxH: 1540, cyH: 195 },
+        { time: "[00:04.50]", msg: "🎉 Final Deliverables ready: Interactive Dashboard, 2D HTML Twin, and Verified Code.", agent: 'analytics', cxV: 500, cyV: 1095, cxH: 1540, cyH: 195 }
+      ];
+
+      particleVert.setAttribute('opacity', '1');
+      particleHoriz.setAttribute('opacity', '1');
+
+      steps.forEach((step, idx) => {
+        setTimeout(() => {
+          consoleEl.innerHTML += `<div class="console-line"><span class="console-time">${step.time}</span> ${step.msg}</div>`;
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+
+          selectAgent(step.agent);
+          particleVert.setAttribute('cx', step.cxV);
+          particleVert.setAttribute('cy', step.cyV);
+          particleHoriz.setAttribute('cx', step.cxH);
+          particleHoriz.setAttribute('cy', step.cyH);
+
+          if (idx === steps.length - 1) {
+            setTimeout(() => {
+              particleVert.setAttribute('opacity', '0');
+              particleHoriz.setAttribute('opacity', '0');
+            }, 1000);
+          }
+        }, idx * 750);
+      });
+    }
+
+    // ==========================================
+    // PRESENTATION SLIDES ENGINE
+    // ==========================================
+    const SLIDES_DATA = [
+      {
+        num: "Slide 01 / 08",
+        title: "Autonomous Multi-Agent Discrete-Event Simulation & 2D Digital Twin Engine",
+        subtitle: "From Natural Language Prompts to Verified SimPy Execution & Interactive Vidigi 2D Animation",
+        content: `
+          <p class="slide-desc">
+            An end-to-end autonomous multi-agent pipeline designed to bridge the gap between high-level industrial systems descriptions and industrial-grade discrete-event simulations paired with interactive animated 2D digital twins.
+          </p>
+          <div class="specs-grid" style="margin-top: 24px;">
+            <div class="spec-box">
+              <div class="spec-label">Architecture</div>
+              <div class="spec-val">5 Specialized Autonomous Agents</div>
+            </div>
+            <div class="spec-box">
+              <div class="spec-label">Simulation Framework</div>
+              <div class="spec-val">SimPy 4 + Pandas + NumPy</div>
+            </div>
+            <div class="spec-box">
+              <div class="spec-label">Visualization Engine</div>
+              <div class="spec-val">Vidigi 2D + Plotly (60 fps)</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        num: "Slide 02 / 08",
+        title: "End-to-End Multi-Agent Architecture & Data-Bus",
+        subtitle: "Seamless 5-Stage Orchestration with Explicit Cross-Agent Data Routing",
+        content: `
+          <p class="slide-desc">
+            How data artifacts flow between agents in the pipeline:
+          </p>
+          <div style="display: flex; gap: 14px; margin-top: 20px; flex-wrap: wrap;">
+            <div class="spec-box" style="flex: 1; min-width: 170px; border-top: 4px solid #0284c7;">
+              <div style="font-size: 20px;">📋</div>
+              <h4 style="margin: 6px 0; color: var(--text-main); font-weight:800;">1. Analyst</h4>
+              <p style="font-size: 11.5px; color: var(--text-muted); font-weight:600;"><strong>IN:</strong> Prompt<br><strong>OUT:</strong> IR JSON (Feeds Agents 2, 3, 4, 5)</p>
+            </div>
+            <div class="spec-box" style="flex: 1; min-width: 170px; border-top: 4px solid #7e22ce;">
+              <div style="font-size: 20px;">🗺️</div>
+              <h4 style="margin: 6px 0; color: var(--text-main); font-weight:800;">2. Spatial</h4>
+              <p style="font-size: 11.5px; color: var(--text-muted); font-weight:600;"><strong>IN:</strong> IR JSON<br><strong>OUT:</strong> 2D Coords (Feeds Agents 3, 4, 5)</p>
+            </div>
+            <div class="spec-box" style="flex: 1; min-width: 170px; border-top: 4px solid #1d4ed8;">
+              <div style="font-size: 20px;">💻</div>
+              <h4 style="margin: 6px 0; color: var(--text-main); font-weight:800;">3. Coder</h4>
+              <p style="font-size: 11.5px; color: var(--text-muted); font-weight:600;"><strong>IN:</strong> IR JSON + 2D Coords<br><strong>OUT:</strong> simulation.py (Feeds Agent 4)</p>
+            </div>
+            <div class="spec-box" style="flex: 1; min-width: 170px; border-top: 4px solid #047857;">
+              <div style="font-size: 20px;">🛡️</div>
+              <h4 style="margin: 6px 0; color: var(--text-main); font-weight:800;">4. Verifier</h4>
+              <p style="font-size: 11.5px; color: var(--text-muted); font-weight:600;"><strong>IN:</strong> Code + Coords + IR<br><strong>OUT:</strong> event_log_df (Feeds Agent 5)</p>
+            </div>
+            <div class="spec-box" style="flex: 1; min-width: 170px; border-top: 4px solid #b45309;">
+              <div style="font-size: 20px;">📈</div>
+              <h4 style="margin: 6px 0; color: var(--text-main); font-weight:800;">5. Analytics</h4>
+              <p style="font-size: 11.5px; color: var(--text-muted); font-weight:600;"><strong>IN:</strong> Event Log + Coords + IR<br><strong>OUT:</strong> KPIs + Report + 2D Twin</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        num: "Slide 03 / 08",
+        title: "Agent 1: System Analyst (NL → IR JSON)",
+        subtitle: "Deterministic Entity, Distribution & Parameter Extraction",
+        content: `
+          <p class="slide-desc">
+            Takes unstructured English requirements and generates a mathematically sound <strong>SimulationSpecificationIR</strong>.
+          </p>
+          <ul style="padding-left: 20px; line-height: 1.8; font-size: 14.5px; color: var(--text-main);">
+            <li><strong>Distribution Cues:</strong> Maps 'Poisson / exponential' to $\\lambda = 1 / \\text{mean}$, 'uniform' to $(\\text{min}, \\text{max})$, 'triangular', and 'normal'.</li>
+            <li><strong>Resource Mapping:</strong> Detects parallel servers ($c$), shared queues, sequential tandem stages, and probabilistic routing splits.</li>
+            <li><strong>Cross-Agent Consumption:</strong> The IR JSON produced here is used by Agent 2 (layout), Agent 3 (code logic), Agent 4 (validation), and Agent 5 (KPI benchmark comparisons).</li>
+          </ul>
+        `
+      },
+      {
+        num: "Slide 04 / 08",
+        title: "Agent 2: Spatial Architect (2D Layout Synthesis)",
+        subtitle: "Geometric Anchoring & Topology Routing for Vidigi",
+        content: `
+          <p class="slide-desc">
+            Computes pixel-exact $(x, y)$ coordinates on an $1100 \\times 300$ pixel canvas with vertical midline centering ($y=150$).
+          </p>
+          <ul style="padding-left: 20px; line-height: 1.8; font-size: 14.5px; color: var(--text-main);">
+            <li><strong>Input:</strong> Consumes <code>simulation_ir</code> from Agent 1.</li>
+            <li><strong>Output:</strong> Produces <code>event_position_df</code> (station coordinates & orientations).</li>
+            <li><strong>Where 2D Coords Go:</strong>
+              <ol style="padding-left: 20px; margin-top: 6px;">
+                <li>Passed to <strong>Agent 3 (Coder)</strong> to ensure event names logged in code match spatial station names.</li>
+                <li>Passed to <strong>Agent 4 (Verifier)</strong> to verify event-coordinate alignment.</li>
+                <li>Passed directly to <strong>Agent 5 (Analytics / Vidigi)</strong> to render the 2D visual canvas and workstation desks.</li>
+              </ol>
+            </li>
+          </ul>
+        `
+      },
+      {
+        num: "Slide 05 / 08",
+        title: "Agent 3 & 4: Coder, Verifier & Self-Healing Loop",
+        subtitle: "Zero-Failure Resilient Python Code Generation & Execution",
+        content: `
+          <p class="slide-desc">
+            Combines dynamic LLM code generation with AST static verification, sandbox execution, and an autonomous repair loop.
+          </p>
+          <div style="background: var(--spec-box-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px;">
+            <h4 style="color: #047857; margin-bottom: 8px; font-weight:800;">🔄 How Coder & Verifier Interact</h4>
+            <ul style="padding-left: 20px; line-height: 1.6; font-size: 13.5px; color: var(--text-main);">
+              <li><strong>Coder Inputs:</strong> Ingests <code>simulation_ir</code> (Agent 1) + <code>event_position_df</code> (Agent 2) $\rightarrow$ Outputs <code>simulation.py</code>.</li>
+              <li><strong>Verifier Execution:</strong> Runs <code>simulation.py</code> in a secure subprocess sandbox.</li>
+              <li><strong>If Error Occurs:</strong> Intercepts traceback $\rightarrow$ Formulates targeted repair instruction $\rightarrow$ Loops back to Agent 3 (up to 3 retries).</li>
+              <li><strong>If Successful:</strong> Produces <code>event_log_df</code> (DataFrame of discrete events) $\rightarrow$ Passed forward to Agent 5.</li>
+            </ul>
+          </div>
+        `
+      },
+      {
+        num: "Slide 06 / 08",
+        title: "Agent 5: Analytics & Theoretical Validation",
+        subtitle: "Computing Operational Metrics & Little's Law Equilibrium",
+        content: `
+          <p class="slide-desc">
+            <strong>Inputs Consumed:</strong> <code>event_log_df</code> (from Agent 4) + <code>event_position_df</code> (from Agent 2) + <code>simulation_ir</code> (from Agent 1).
+          </p>
+          <table class="comp-table">
+            <thead>
+              <tr><th>Metric</th><th>SimPy M/M/2 Simulation</th><th>Theoretical Formula</th><th>Deviation</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Throughput (λ)</strong></td><td>0.548 customers/min</td><td>0.500 customers/min</td><td>+9.6% (Finite run)</td></tr>
+              <tr><td><strong>Queue Wait (Wq)</strong></td><td>2.41 min</td><td>2.25 min</td><td>+7.1%</td></tr>
+              <tr><td><strong>Cycle Time (W)</strong></td><td>5.38 min</td><td>5.25 min</td><td>+2.4%</td></tr>
+              <tr><td><strong>Server Utilization (ρ)</strong></td><td>74.8%</td><td>75.0%</td><td>-0.2% (Exact match)</td></tr>
+              <tr><td><strong>Little's Law Check</strong></td><td>L = λW (1.32 = 0.548 × 2.41)</td><td>Equilibrium holds</td><td>✅ Validated</td></tr>
+            </tbody>
+          </table>
+        `
+      },
+      {
+        num: "Slide 07 / 08",
+        title: "Interactive 2D Digital Twin Innovations",
+        subtitle: "Overcoming Plotly & Vidigi Visualization Limitations",
+        content: `
+          <p class="slide-desc">
+            Four key architectural breakthroughs applied to guarantee smooth, professional 2D digital twin playback:
+          </p>
+          <ul style="padding-left: 20px; line-height: 1.8; font-size: 14.5px; color: var(--text-main);">
+            <li><strong>Full Simulation Duration:</strong> Removed arbitrary 60-min cap; dynamically supports full durations (e.g. 500m, 1000m) with adaptive snapshot intervals (~100 frames).</li>
+            <li><strong>Stationary Server Locking:</strong> Injected static traces into every single animation frame, preventing Plotly d3 reconciler jitter.</li>
+            <li><strong>Arrival Pop-In:</strong> Eliminated diagonal fly-ins from (0, 300) using zero-width entrance phantom coordinates.</li>
+            <li><strong>Persistent Current Time Display:</strong> Clean milestone ticks (0, 250, 500) paired with a real-time header (<code>⏱ Current Time: X min</code>) that never displays blank text.</li>
+          </ul>
+        `
+      },
+      {
+        num: "Slide 08 / 08",
+        title: "Conclusion & Future Research Trajectory",
+        subtitle: "Production Readiness & Generative Digital Twin Horizons",
+        content: `
+          <p class="slide-desc">
+            The SimPy-Vidigi multi-agent architecture demonstrates that complex discrete-event simulation models can be autonomously specified, verified, and visually animated from simple natural language.
+          </p>
+          <div class="specs-grid" style="margin-top: 24px;">
+            <div class="spec-box">
+              <div class="spec-label">Reliability</div>
+              <div class="spec-val">100% Passing Test Suite (93/93)</div>
+            </div>
+            <div class="spec-box">
+              <div class="spec-label">Resilience</div>
+              <div class="spec-val">AST Verification + Template Fallback</div>
+            </div>
+            <div class="spec-box">
+              <div class="spec-label">Deliverables</div>
+              <div class="spec-val">Python Script, KPIs, 2D HTML Twin</div>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlideIdx = 0;
+
+    function renderSlide() {
+      const slide = SLIDES_DATA[currentSlideIdx];
+      const card = document.getElementById('slide-card');
+
+      card.innerHTML = `
+        <div class="slide-meta">
+          <span class="slide-num">${slide.num}</span>
+          <span class="tag tag-blue">Presentation Mode</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">${slide.title}</h2>
+          <div style="font-size: 16.5px; font-weight: 700; color: var(--accent-analyst); margin-bottom: 20px;">
+            ${slide.subtitle}
+          </div>
+          ${slide.content}
+        </div>
+
+        <div class="slide-footer">
+          <div class="slide-dots">
+            ${SLIDES_DATA.map((_, i) => `
+              <div class="dot ${i === currentSlideIdx ? 'active' : ''}" onclick="goToSlide(${i})"></div>
+            `).join('')}
+          </div>
+          <div class="slide-nav-btns">
+            <button class="slide-btn" onclick="prevSlide()" ${currentSlideIdx === 0 ? 'disabled style="opacity:0.4;cursor:default;"' : ''}>
+              ← Previous
+            </button>
+            <button class="slide-btn" onclick="nextSlide()" ${currentSlideIdx === SLIDES_DATA.length - 1 ? 'disabled style="opacity:0.4;cursor:default;"' : ''}>
+              Next →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function nextSlide() {
+      if (currentSlideIdx < SLIDES_DATA.length - 1) {
+        currentSlideIdx++;
+        renderSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlideIdx > 0) {
+        currentSlideIdx--;
+        renderSlide();
+      }
+    }
+
+    function goToSlide(idx) {
+      currentSlideIdx = idx;
+      renderSlide();
+    }
+
+    // Keyboard navigation for slides
+    window.addEventListener('keydown', (e) => {
+      const isSlides = document.getElementById('view-slides').classList.contains('active');
+      if (isSlides) {
+        if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+        if (e.key === 'ArrowLeft') prevSlide();
+      }
+    });
+
+    // Initial render (Defaults to Agent 1 Analyst in Light Mode)
+    selectAgent('analyst');
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Pipeline & Simulation Settings
+
+pipeline:
+  max_self_healing_retries: 3     # Agent 4 retry ceiling
+  test_duration: 20.0             # Short test run before full simulation
+  agent_timeout_seconds: 120      # Max time per agent call
+
+simulation_defaults:
+  duration: 500.0
+  time_unit: "minutes"
+  warm_up_period: 50.0
+  random_seed: 42
+
+layout:
+  canvas_width: 1100
+  canvas_height: 300
+  station_icon_width: 30
+  station_icon_height: 30
+  entity_icon_width: 20
+  entity_icon_height: 20
+  queue_spacing: 10
+  label_clearance: 20
+  min_station_margin_x: 80
+  min_station_margin_y: 40
+  default_queue_direction: "left"
+
+ui:
+  max_chat_history: 50            # Max messages shown in chat
+  max_run_history: 10             # Max past runs stored in session
+  code_editor_height: 500
+  animation_height: 600
+  chart_height: 350
+
+validation:
+  max_utilization_warning: 0.85   # ρ threshold for stability warning
+  max_utilization_error: 1.0      # ρ ≥ 1.0 = unstable system
+
+logging:
+  level: "INFO"
+  show_agent_thoughts: true       # Show LLM reasoning in triage panel

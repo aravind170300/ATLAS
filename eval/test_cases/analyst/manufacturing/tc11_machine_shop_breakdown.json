@@ -1,0 +1,80 @@
+{
+  "id": "tc11_machine_shop_breakdown",
+  "category": "manufacturing",
+  "difficulty": "hard",
+  "source": "SimPy Official Documentation — Machine Shop Example (full model with breakdown and repair)",
+  "source_url": "https://simpy.readthedocs.io/en/latest/examples/machine_shop.html",
+  "source_params": {
+    "NUM_MACHINES": 10,
+    "PT_MEAN": 10.0,
+    "PT_SIGMA": 2.0,
+    "MTTF": 300.0,
+    "REPAIR_TIME": 30.0,
+    "NUM_REPAIRMEN": 1,
+    "WEEKS": 4,
+    "SIM_TIME_MINUTES": 40320
+  },
+  "nl_prompt": "A machine shop has 10 identical machines that continuously process parts. Each part takes an average of 10 minutes to machine with a standard deviation of 2 minutes (normally distributed). Machines break down randomly, with a mean time between failures of 300 minutes. A single repairman takes exactly 30 minutes to fix each broken machine. Simulate 4 weeks of operation (40320 minutes).",
+  "expected_ir": {
+    "system_name": "Machine Shop",
+    "description": "10-machine shop with breakdowns. Parts processed with normal(10,2) min. Each machine fails with MTTF=300 min. Single repairman fixes in 30 min (constant). Based on SimPy official Machine Shop example.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "constant",
+      "arrival_params": { "value": 0.1 }
+    },
+    "resources": [
+      {
+        "name": "machines",
+        "label": "machine",
+        "icon": "⚙️",
+        "capacity": 10,
+        "type": "preemptive",
+        "breakdown": {
+          "mean_time_to_failure": 300.0,
+          "repair_distribution": "constant",
+          "repair_time": 30.0,
+          "repairman_capacity": 1
+        }
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_machining",
+        "name": "Machining",
+        "resource": "machines",
+        "queue_direction": "left",
+        "service_distribution": "normal",
+        "service_params": { "mean": 10.0, "std": 2.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 40320.0,
+      "time_unit": "minutes",
+      "warm_up_period": 0.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "stages.0.service_params.mean": 10.0,
+      "stages.0.service_params.std": 2.0,
+      "resources.0.breakdown.mean_time_to_failure": 300.0,
+      "resources.0.breakdown.repair_time": 30.0
+    },
+    "capacity_exact": { "resources.0.capacity": 10 },
+    "resource_type": { "resources.0.type": "preemptive" },
+    "breakdown_present": true,
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive"]
+  },
+  "ir_extension_required": true,
+  "ir_extension_note": "Requires schema extension: (1) 'normal' added to service_distribution enum, (2) 'std' added to service_params, (3) optional 'breakdown' object added to resource schema.",
+  "notes": "HARD case. Tests: (1) normal distribution for service time, (2) extracting breakdown parameters (MTTF, repair time), (3) capacity=10 from 'ten machines', (4) type=preemptive (required for PreemptiveResource in SimPy). The arrival process in the original is 'enough jobs to keep machines busy' — modelled here as near-continuous arrivals (constant inter-arrival of 0.1 min). Accept any very small constant/exponential IAT."
+}

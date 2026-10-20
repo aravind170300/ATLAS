@@ -1,0 +1,97 @@
+{
+  "id": "tc14_multi_server_capacity",
+  "agent": "spatial",
+  "category": "edge",
+  "difficulty": "medium",
+  "description": "High capacity multi-server stations: 5 CNC Lathes -> 3 Robotic Deburrers",
+  "simulation_ir": {
+    "system_name": "Parallel Machining Center",
+    "description": "High throughput multi-server cell.",
+    "entities": {
+      "name": "Forging",
+      "icon": "🔩",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 2.0
+      }
+    },
+    "resources": [
+      {
+        "name": "cnc_lathes",
+        "label": "lathe",
+        "icon": "⚙️",
+        "capacity": 5,
+        "type": "standard"
+      },
+      {
+        "name": "deburr_robots",
+        "label": "robot",
+        "icon": "🤖",
+        "capacity": 3,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_turning",
+        "name": "CNC Turning",
+        "resource": "cnc_lathes",
+        "queue_direction": "left",
+        "service_distribution": "normal",
+        "service_params": {
+          "mean": 8.0,
+          "std": 1.5
+        },
+        "next_stages": [
+          "stage_deburring"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_deburring",
+        "name": "Robotic Deburring",
+        "resource": "deburr_robots",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 4.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1200.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "linear",
+    "has_rework": false,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 2,
+    "max_stations": 2,
+    "flow_order": [
+      [
+        "stage_turning",
+        "stage_deburring"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

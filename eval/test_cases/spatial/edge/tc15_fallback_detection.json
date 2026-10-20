@@ -1,0 +1,97 @@
+{
+  "id": "tc15_fallback_detection",
+  "agent": "spatial",
+  "category": "edge",
+  "difficulty": "easy",
+  "description": "Tests harness ability to detect fallback when rule-based fallback occurs",
+  "force_fallback_inject": true,
+  "simulation_ir": {
+    "system_name": "Minimal Linear Line",
+    "description": "Minimal 2-stage line for fallback testing.",
+    "entities": {
+      "name": "Item",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 5.0
+      }
+    },
+    "resources": [
+      {
+        "name": "s1_res",
+        "label": "server1",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "s2_res",
+        "label": "server2",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_op1",
+        "name": "Operation 1",
+        "resource": "s1_res",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 2.0
+        },
+        "next_stages": [
+          "stage_op2"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_op2",
+        "name": "Operation 2",
+        "resource": "s2_res",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 3.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "linear",
+    "has_rework": false,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 2,
+    "max_stations": 2,
+    "flow_order": [
+      [
+        "stage_op1",
+        "stage_op2"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": false
+  }
+}

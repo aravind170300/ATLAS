@@ -1,0 +1,41 @@
+{
+  "system_name": "Quick Test System",
+  "description": "Very short simulation for edge-case testing.",
+  "entities": {
+    "name": "Job",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 0.5
+    }
+  },
+  "resources": [
+    {
+      "name": "machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_service",
+      "name": "Service",
+      "resource": "machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 0.2
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 0.5,
+    "time_unit": "minutes",
+    "warm_up_period": 0.0,
+    "random_seed": 42
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "system_name": "Emergency Room Triage System",
+  "description": "Two-stage emergency department: patients are first assessed by triage nurses, then seen by physicians. Acuity-based priority routing to be added in multi-domain extension.",
+  "entities": {
+    "name": "Patient",
+    "arrival_distribution": "exponential",
+    "arrival_params": { "mean_interarrival": 8.0 }
+  },
+  "resources": [
+    { "name": "triage_nurses", "label": "nurse",   "capacity": 2, "type": "standard" },
+    { "name": "physicians",    "label": "doctor",  "capacity": 3, "type": "standard" }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_triage",
+      "name": "Triage Assessment",
+      "resource": "triage_nurses",
+      "queue_direction": "left",
+      "service_distribution": "triangular",
+      "service_params": { "min": 3.0, "mode": 7.0, "max": 15.0 },
+      "next_stages": ["stage_physician"],
+      "routing_probabilities": [1.0]
+    },
+    {
+      "stage_id": "stage_physician",
+      "name": "Physician Consultation",
+      "resource": "physicians",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": { "mean": 20.0 },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 480.0,
+    "time_unit": "minutes",
+    "warm_up_period": 60.0,
+    "random_seed": 42,
+    "num_runs": 1
+  }
+}

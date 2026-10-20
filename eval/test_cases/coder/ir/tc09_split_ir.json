@@ -1,0 +1,85 @@
+{
+  "system_name": "Quality Inspection & Rework Line",
+  "description": "Inspection → 80% Packaging, 20% Rework. Probabilistic routing.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 4.0
+    }
+  },
+  "resources": [
+    {
+      "name": "inspectors",
+      "label": "inspector",
+      "icon": "🔍",
+      "capacity": 1,
+      "type": "standard"
+    },
+    {
+      "name": "packaging_ops",
+      "label": "packager",
+      "icon": "📦",
+      "capacity": 1,
+      "type": "standard"
+    },
+    {
+      "name": "rework_technicians",
+      "label": "technician",
+      "icon": "🔧",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_inspection",
+      "name": "Quality Inspection",
+      "resource": "inspectors",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 2.0
+      },
+      "next_stages": [
+        "stage_packaging",
+        "stage_rework"
+      ],
+      "routing_probabilities": [
+        0.8,
+        0.2
+      ]
+    },
+    {
+      "stage_id": "stage_packaging",
+      "name": "Packaging",
+      "resource": "packaging_ops",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 3.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    },
+    {
+      "stage_id": "stage_rework",
+      "name": "Rework",
+      "resource": "rework_technicians",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 5.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 800.0,
+    "time_unit": "minutes",
+    "warm_up_period": 80.0,
+    "random_seed": 42
+  }
+}

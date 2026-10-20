@@ -1,0 +1,491 @@
+{
+  "run_timestamp": "20260930_131717",
+  "agent": "spatial",
+  "model": "qwen2.5:7b",
+  "total_cases": 3,
+  "passed": 3,
+  "avg_score": 100.0,
+  "spatial_system_prompt": "# Spatial Architect Agent \u2014 System Prompt\n# Agent 2: Topology Classifier \u2014 simulation_ir \u2192 TopologyDescriptor JSON\n\nYou are an expert process flow analyst.\nYou classify the stage routing graph into a structured **TopologyDescriptor** JSON.\n\n## YOUR ONLY JOB\nRead the `stages` and output a single JSON object describing the layout topology.\nOutput ONLY the JSON. No explanation, no markdown text outside the code block.\n\n## TOPOLOGY CLASSIFICATION RULES (Check in strict order!)\n\n### 1. `loop` (CHECK THIS FIRST!)\nExamine each stage and its target `\u2192` list:\nIf ANY target is a stage that appears earlier in the list, OR target is the stage itself (self-retry):\n- `layout_type`: \"loop\"\n- `has_rework`: true\n- `n_parallel_branches`: 0\n- `lanes`: Exactly 2 lanes:\n  Lane 1: `{\"role\": \"main\", \"stage_ids\": [<EVERY stage in the pipeline in order from first to last>]}`\n  Lane 2: `{\"role\": \"loop_back\", \"stage_ids\": [<stage_id that receives the rework or retry>]}`\n- CRITICAL: Self-retry (e.g. stage_A \u2192 stage_A (15%), stage_B (85%)) is ALWAYS a `loop`, NEVER a `fork_join`. It is not parallel execution; it is a retry loop!\n- CRITICAL: A rework loop or retry loop is NEVER \"fork_join\". Do NOT use \"entry\", \"parallel\", or \"exit\" roles for a loop.\n\n### 2. `fork_join`\nOnly if there are NO backward arrows and NO self-retries (all targets are different, forward stages):\nIf a stage splits into 2 or more distinct parallel downstream stages:\n- `layout_type`: \"fork_join\"\n- `has_rework`: false\n- `n_parallel_branches`: count of parallel branches\n- `lanes`: role \"entry\" (diverging stage), roles \"parallel\" (one lane per parallel branch), role \"exit\" (converging or exit stage).\n\n### 3. `linear`\nEvery stage has at most one forward target. No splits, no loops.\n- `layout_type`: \"linear\"\n- `has_rework`: false\n- `n_parallel_branches`: 0\n- `lanes`: `[{\"role\": \"main\", \"stage_ids\": [<all stage_ids in order>]}]`\n\n### 4. `parallel_independent`\nDisjoint independent lines with no shared stages.\n\n## EXAMPLES\n\n### Example 1 (rework loop):\nStages:\n  - stage_cut -> stage_weld\n  - stage_weld -> stage_inspect\n  - stage_inspect -> stage_weld (20%)\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_cut\", \"stage_weld\", \"stage_inspect\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_weld\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 2 (self-retry loop):\nStages:\n  - stage_test -> stage_test (15%), stage_pack (85%)\n  - stage_pack -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_test\", \"stage_pack\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_test\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 3 (linear):\nStages:\n  - stage_a -> stage_b\n  - stage_b -> stage_c\n  - stage_c -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"linear\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_a\", \"stage_b\", \"stage_c\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 4 (fork_join):\nStages:\n  - stage_entry -> stage_branch1 (50%), stage_branch2 (50%)\n  - stage_branch1 -> stage_exit\n  - stage_branch2 -> stage_exit\n  - stage_exit -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"fork_join\",\n  \"lanes\": [\n    {\"role\": \"entry\", \"stage_ids\": [\"stage_entry\"]},\n    {\"role\": \"parallel\", \"stage_ids\": [\"stage_branch1\", \"stage_branch2\"]},\n    {\"role\": \"exit\", \"stage_ids\": [\"stage_exit\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 2\n}\n```\n",
+  "results": [
+    {
+      "test_id": "tc10_direct_retry_loop",
+      "category": "loops",
+      "difficulty": "medium",
+      "description": "Direct self-retry loop: Testing -> Testing with p=0.15",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.52,
+      "topology_descriptor": {
+        "layout_type": "loop",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_test",
+              "stage_pack"
+            ]
+          },
+          {
+            "role": "loop_back",
+            "stage_ids": [
+              "stage_test"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": true,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Electrical Testing_queue",
+          "x": 253,
+          "y": 75,
+          "label": "Queue\nElectrical Testing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Electrical Testing_service",
+          "x": 446,
+          "y": 75,
+          "label": "Electrical Testing",
+          "resource": "test_benches",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd2c"
+        },
+        {
+          "event": "Final Packing_queue",
+          "x": 687,
+          "y": 150,
+          "label": "Queue\nFinal Packing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Final Packing_service",
+          "x": 876,
+          "y": 150,
+          "label": "Final Packing",
+          "resource": "packaging_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udce6"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "loop",
+            "actual": "loop",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 2,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc11_rework_loop",
+      "category": "loops",
+      "difficulty": "hard",
+      "description": "Multi-stage rework loop: Cut -> Weld -> Inspect -> [rework] Weld",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.24,
+      "topology_descriptor": {
+        "layout_type": "loop",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_cut",
+              "stage_weld",
+              "stage_inspect"
+            ]
+          },
+          {
+            "role": "loop_back",
+            "stage_ids": [
+              "stage_weld"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": true,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Laser Cutting_queue",
+          "x": 179,
+          "y": 150,
+          "label": "Queue\nLaser Cutting",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Laser Cutting_service",
+          "x": 337,
+          "y": 150,
+          "label": "Laser Cutting",
+          "resource": "cutters",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2702\ufe0f"
+        },
+        {
+          "event": "Arc Welding_queue",
+          "x": 480,
+          "y": 75,
+          "label": "Queue\nArc Welding",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Arc Welding_service",
+          "x": 624,
+          "y": 75,
+          "label": "Arc Welding",
+          "resource": "welders",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd25"
+        },
+        {
+          "event": "Weld Inspection_queue",
+          "x": 739,
+          "y": 150,
+          "label": "Queue\nWeld Inspection",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Weld Inspection_service",
+          "x": 911,
+          "y": 150,
+          "label": "Weld Inspection",
+          "resource": "inspectors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "loop",
+            "actual": "loop",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 2,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc12_nested_rework_loop",
+      "category": "loops",
+      "difficulty": "hard",
+      "description": "4-stage process with upstream rework loop: Prep -> Grind -> Polish -> Final QA -> [rework to Grind]",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.31,
+      "topology_descriptor": {
+        "layout_type": "loop",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_prep",
+              "stage_grind",
+              "stage_polish",
+              "stage_qa"
+            ]
+          },
+          {
+            "role": "loop_back",
+            "stage_ids": [
+              "stage_grind"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": true,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Lens Prep_queue",
+          "x": 153,
+          "y": 150,
+          "label": "Queue\nLens Prep",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Lens Prep_service",
+          "x": 283,
+          "y": 150,
+          "label": "Lens Prep",
+          "resource": "prep_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Rough Grinding_queue",
+          "x": 333,
+          "y": 75,
+          "label": "Queue\nRough Grinding",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Rough Grinding_service",
+          "x": 498,
+          "y": 75,
+          "label": "Rough Grinding",
+          "resource": "grinders",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Optical Polishing_queue",
+          "x": 528,
+          "y": 150,
+          "label": "Queue\nOptical Polishing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Optical Polishing_service",
+          "x": 713,
+          "y": 150,
+          "label": "Optical Polishing",
+          "resource": "polishers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2728"
+        },
+        {
+          "event": "Final QA_queue",
+          "x": 805,
+          "y": 150,
+          "label": "Queue\nFinal QA",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Final QA_service",
+          "x": 928,
+          "y": 150,
+          "label": "Final QA",
+          "resource": "qa_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "loop",
+            "actual": "loop",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": true,
+            "actual": true,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 2,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 8,
+            "actual": 8,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    }
+  ]
+}

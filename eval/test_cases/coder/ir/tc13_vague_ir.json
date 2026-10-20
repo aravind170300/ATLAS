@@ -1,0 +1,41 @@
+{
+  "system_name": "Factory Machine",
+  "description": "A factory has a machine that processes incoming parts.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 2.0
+    }
+  },
+  "resources": [
+    {
+      "name": "machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_processing",
+      "name": "Processing",
+      "resource": "machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 1.5
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 500.0,
+    "time_unit": "minutes",
+    "warm_up_period": 50.0,
+    "random_seed": 42
+  }
+}

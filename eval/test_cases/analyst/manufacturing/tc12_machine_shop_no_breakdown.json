@@ -1,0 +1,63 @@
+{
+  "id": "tc12_machine_shop_no_breakdown",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "SimPy Official Documentation — Machine Shop Example (simplified: no breakdown, focus on normal service distribution)",
+  "source_url": "https://simpy.readthedocs.io/en/latest/examples/machine_shop.html",
+  "source_params": {
+    "NUM_MACHINES": 5,
+    "PT_MEAN": 8.0,
+    "PT_SIGMA": 1.5,
+    "inter_arrival_time": 2.0,
+    "rho": 0.8
+  },
+  "nl_prompt": "A workshop has 5 identical CNC machines that process a continuous stream of jobs. Jobs arrive every 2 minutes on average following a Poisson process. Each job takes an average of 8 minutes to process with a standard deviation of 1.5 minutes, following a normal distribution. Simulate for 2000 minutes.",
+  "expected_ir": {
+    "system_name": "CNC Workshop",
+    "description": "5-machine CNC workshop. Jobs arrive Poisson (mean IAT 2 min). Processing normally distributed: mean 8 min, std 1.5 min. No breakdowns. Based on simplified SimPy Machine Shop.",
+    "entities": {
+      "name": "Job",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 2.0 }
+    },
+    "resources": [
+      { "name": "cnc_machines", "label": "machine", "icon": "⚙️", "capacity": 5, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_machining",
+        "name": "CNC Machining",
+        "resource": "cnc_machines",
+        "queue_direction": "left",
+        "service_distribution": "normal",
+        "service_params": { "mean": 8.0, "std": 1.5 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 2000.0,
+      "time_unit": "minutes",
+      "warm_up_period": 200.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 2.0,
+      "stages.0.service_params.mean": 8.0,
+      "stages.0.service_params.std": 1.5
+    },
+    "capacity_exact": { "resources.0.capacity": 5 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "ir_extension_required": true,
+  "ir_extension_note": "Requires 'normal' added to service_distribution enum and 'std' added to service_params in schema.",
+  "notes": "Simplified Machine Shop without breakdown. Tests normal service distribution extraction with std parameter. rho = (1/2) * 8 / 5 = 0.8. Stable. Capacity=5 must be correctly extracted from '5 identical CNC machines'."
+}

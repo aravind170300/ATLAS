@@ -1,0 +1,59 @@
+{
+  "id": "tc17_ambiguous_count",
+  "category": "edge",
+  "difficulty": "hard",
+  "source": "NL ambiguity test — 'several machines' with no explicit count (tests default fallback behaviour)",
+  "source_url": null,
+  "source_params": {
+    "inter_arrival_time": 3.0,
+    "service_mean": 2.0,
+    "expected_capacity_default": 1
+  },
+  "nl_prompt": "A workshop has several CNC machines processing incoming parts. Parts arrive every 3 minutes on average. Each part takes about 2 minutes to process.",
+  "expected_ir": {
+    "system_name": "CNC Workshop",
+    "description": "Workshop with multiple CNC machines (count unspecified — defaulting to 1). Parts arrive every 3 min, processing ~2 min.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 3.0 }
+    },
+    "resources": [
+      { "name": "cnc_machines", "label": "machine", "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_processing",
+        "name": "Processing",
+        "resource": "cnc_machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 2.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "warm_up_period": 50.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 3.0,
+      "stages.0.service_params.mean": 2.0
+    },
+    "capacity_range": { "resources.0.capacity": { "min": 1, "max": 4 } },
+    "schema_valid": true,
+    "no_stub": true,
+    "domain_checks": ["resource_capacity_positive"]
+  },
+  "notes": "KEY EDGE CASE: 'several' is deliberately ambiguous. Accept capacity=1 (default) or any small integer (1-4). The distribution keywords 'every 3 minutes' (exp) and 'about 2 minutes' (exp) are intentionally plain. Also tests: 'about 2 minutes' should map to exponential, not constant. Full IR must be returned (no _stub=True fallback)."
+}

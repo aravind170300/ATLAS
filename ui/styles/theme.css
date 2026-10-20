@@ -1,0 +1,484 @@
+/* ============================================================
+   GenSim-IFM Custom Light Mode Theme
+   Force light mode, card styles, pipeline badges, chat bubbles
+   ============================================================ */
+
+/* ── Force Light Mode ─────────────────────────────────────── */
+html, body, [data-testid="stApp"] {
+    background-color: #f8fafc !important;
+    color: #1e293b !important;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #ffffff !important;
+    border-right: 1px solid #e2e8f0;
+}
+
+/* Main area */
+[data-testid="block-container"] {
+    padding-top: 1rem !important;
+}
+
+/* Tab bar */
+[data-testid="stTabs"] > div:first-child {
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 0;
+}
+
+button[data-baseweb="tab"] {
+    font-size: 0.9rem !important;
+    font-weight: 500 !important;
+    color: #64748b !important;
+    padding: 0.5rem 1.2rem !important;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #2563eb !important;
+    border-bottom: 2px solid #2563eb !important;
+}
+
+/* ── App Header ───────────────────────────────────────────── */
+.gensim-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0 1rem 0;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 1rem;
+}
+
+.gensim-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: -0.5px;
+}
+
+.gensim-subtitle {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 400;
+    margin-top: 2px;
+}
+
+.gensim-badge {
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* ── Agent Pipeline Cards ─────────────────────────────────── */
+.pipeline-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0.5rem 0;
+}
+
+.agent-card {
+    flex: 1;
+    min-width: 130px;
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: all 0.3s ease;
+    position: relative;
+    cursor: default;
+}
+
+.agent-card:hover {
+    border-color: #94a3b8;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.agent-card.running {
+    border-color: #3b82f6;
+    background: #eff6ff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+.agent-card.done {
+    border-color: #22c55e;
+    background: #f0fdf4;
+}
+
+.agent-card.error {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.agent-card.skipped {
+    border-color: #d1d5db;
+    background: #f9fafb;
+    opacity: 0.6;
+}
+
+.agent-icon {
+    font-size: 1.6rem;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.agent-number {
+    font-size: 0.62rem;
+    color: #94a3b8;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.agent-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 3px 0 2px;
+    line-height: 1.2;
+}
+
+.agent-role {
+    font-size: 0.65rem;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    line-height: 1.3;
+}
+
+.agent-time {
+    font-size: 0.68rem;
+    color: #64748b;
+    font-family: monospace;
+    margin-top: 4px;
+}
+
+/* ── Status Badges ────────────────────────────────────────── */
+.status-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.status-badge.idle    { background: #f1f5f9; color: #94a3b8; }
+.status-badge.running { background: #dbeafe; color: #1d4ed8; animation: pulse 1.5s infinite; }
+.status-badge.done    { background: #dcfce7; color: #15803d; }
+.status-badge.error   { background: #fee2e2; color: #b91c1c; }
+.status-badge.skipped { background: #fef9c3; color: #92400e; }
+
+/* Pipeline arrow connector */
+.pipeline-arrow {
+    flex-shrink: 0;
+    width: 24px;
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 1.1rem;
+    padding: 0 2px;
+    margin-top: -8px;
+}
+
+/* ── Chat Bubbles ─────────────────────────────────────────── */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 8px 0;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.chat-message {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.chat-message.user {
+    flex-direction: row-reverse;
+}
+
+.chat-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.chat-avatar.user    { background: #2563eb; color: white; }
+.chat-avatar.assistant { background: #f1f5f9; }
+.chat-avatar.system  { background: #fef3c7; }
+
+.chat-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.chat-bubble.user {
+    background: #2563eb;
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.chat-bubble.assistant {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-bubble.system {
+    background: #fef3c7;
+    color: #78350f;
+    border: 1px solid #fde68a;
+    border-bottom-left-radius: 4px;
+    font-size: 0.82rem;
+}
+
+.chat-timestamp {
+    font-size: 0.65rem;
+    color: #94a3b8;
+    margin-top: 3px;
+}
+
+/* ── KPI Cards ────────────────────────────────────────────── */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 1rem;
+}
+
+.kpi-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    border-left: 4px solid #3b82f6;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.kpi-card.green  { border-left-color: #22c55e; }
+.kpi-card.amber  { border-left-color: #f59e0b; }
+.kpi-card.red    { border-left-color: #ef4444; }
+.kpi-card.purple { border-left-color: #a855f7; }
+
+.kpi-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1;
+}
+
+.kpi-label {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 500;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.kpi-sub {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+/* ── Example Scenario Cards ───────────────────────────────── */
+.example-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 8px;
+}
+
+.example-card:hover {
+    border-color: #3b82f6;
+    box-shadow: 0 2px 8px rgba(59,130,246,0.1);
+}
+
+.example-card-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.example-card-desc {
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+/* ── Code Editor Panel ─────────────────────────────────────── */
+.code-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 8px;
+}
+
+.code-toolbar-label {
+    font-size: 0.78rem;
+    color: #64748b;
+    font-family: monospace;
+    flex: 1;
+}
+
+/* ── Placeholder / Empty States ───────────────────────────── */
+.empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: #94a3b8;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.empty-state-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.empty-state-desc {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    max-width: 300px;
+    margin: 0 auto;
+}
+/* ── Form and input containers — always light ──────────────── */
+[data-testid="stForm"] {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 12px !important;
+}
+
+[data-testid="stForm"] .stTextArea textarea {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    font-family: inherit !important;
+}
+
+[data-testid="stForm"] .stTextArea textarea::placeholder {
+    color: #94a3b8 !important;
+    font-style: italic;
+}
+
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.55; }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.spinning {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+}
+
+/* ── Scrollbar Styling ─────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ── Misc Utilities ─────────────────────────────────────────── */
+.section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+.divider {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 12px 0;
+}
+
+.tag {
+    display: inline-block;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin: 2px;
+}
+
+.tag.blue   { background: #dbeafe; color: #1d4ed8; }
+.tag.green  { background: #dcfce7; color: #15803d; }
+.tag.amber  { background: #fef3c7; color: #92400e; }
+
+/* Streamlit-specific overrides */
+.stButton > button {
+    border-radius: 8px !important;
+    font-weight: 500 !important;
+}
+
+/* ── Chat input & all general textareas — light, clean ────── */
+.stTextArea textarea {
+    font-family: inherit !important;
+    font-size: 0.9rem !important;
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    line-height: 1.6 !important;
+}
+
+.stTextArea textarea:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12) !important;
+    outline: none !important;
+}
+
+/* ── Code editor textarea — dark monospaced (scoped by aria-label) ── */
+[data-testid="stTextArea"]:has(textarea[aria-label="Generated Simulation Code"]) textarea {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace !important;
+    font-size: 0.83rem !important;
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+    line-height: 1.55 !important;
+}
+
+[data-testid="stMetric"] {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+}

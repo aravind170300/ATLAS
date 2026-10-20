@@ -1,0 +1,150 @@
+{
+  "id": "tc04_paint_shop_4stage",
+  "agent": "spatial",
+  "category": "linear",
+  "difficulty": "medium",
+  "description": "4-stage sequential paint shop: Prep -> Primer -> Paint -> Drying",
+  "simulation_ir": {
+    "system_name": "Automotive Paint Shop",
+    "description": "Four stage automotive painting line.",
+    "entities": {
+      "name": "Panel",
+      "icon": "🚗",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 10.0
+      }
+    },
+    "resources": [
+      {
+        "name": "prep_stations",
+        "label": "prep",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "primer_stations",
+        "label": "primer",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "paint_stations",
+        "label": "paint",
+        "icon": "🎨",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "dryers",
+        "label": "dryer",
+        "icon": "♨️",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_prep",
+        "name": "Surface Prep",
+        "resource": "prep_stations",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 3.0
+        },
+        "next_stages": [
+          "stage_primer"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_primer",
+        "name": "Primer Application",
+        "resource": "primer_stations",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 4.0
+        },
+        "next_stages": [
+          "stage_paint"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_paint",
+        "name": "Top Coat Paint",
+        "resource": "paint_stations",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": {
+          "mean": 5.0
+        },
+        "next_stages": [
+          "stage_drying"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_drying",
+        "name": "Drying Oven",
+        "resource": "dryers",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 8.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 960.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "linear",
+    "has_rework": false,
+    "n_parallel_branches": 0,
+    "required_roles": [
+      "main"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 4,
+    "max_stations": 4,
+    "flow_order": [
+      [
+        "stage_prep",
+        "stage_primer"
+      ],
+      [
+        "stage_primer",
+        "stage_paint"
+      ],
+      [
+        "stage_paint",
+        "stage_drying"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

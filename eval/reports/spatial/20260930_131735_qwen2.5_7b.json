@@ -1,0 +1,802 @@
+{
+  "run_timestamp": "20260930_131735",
+  "agent": "spatial",
+  "model": "qwen2.5:7b",
+  "total_cases": 5,
+  "passed": 5,
+  "avg_score": 99.0,
+  "spatial_system_prompt": "# Spatial Architect Agent \u2014 System Prompt\n# Agent 2: Topology Classifier \u2014 simulation_ir \u2192 TopologyDescriptor JSON\n\nYou are an expert process flow analyst.\nYou classify the stage routing graph into a structured **TopologyDescriptor** JSON.\n\n## YOUR ONLY JOB\nRead the `stages` and output a single JSON object describing the layout topology.\nOutput ONLY the JSON. No explanation, no markdown text outside the code block.\n\n## TOPOLOGY CLASSIFICATION RULES (Check in strict order!)\n\n### 1. `loop` (CHECK THIS FIRST!)\nExamine each stage and its target `\u2192` list:\nIf ANY target is a stage that appears earlier in the list, OR target is the stage itself (self-retry):\n- `layout_type`: \"loop\"\n- `has_rework`: true\n- `n_parallel_branches`: 0\n- `lanes`: Exactly 2 lanes:\n  Lane 1: `{\"role\": \"main\", \"stage_ids\": [<EVERY stage in the pipeline in order from first to last>]}`\n  Lane 2: `{\"role\": \"loop_back\", \"stage_ids\": [<stage_id that receives the rework or retry>]}`\n- CRITICAL: Self-retry (e.g. stage_A \u2192 stage_A (15%), stage_B (85%)) is ALWAYS a `loop`, NEVER a `fork_join`. It is not parallel execution; it is a retry loop!\n- CRITICAL: A rework loop or retry loop is NEVER \"fork_join\". Do NOT use \"entry\", \"parallel\", or \"exit\" roles for a loop.\n\n### 2. `fork_join`\nOnly if there are NO backward arrows and NO self-retries (all targets are different, forward stages):\nIf a stage splits into 2 or more distinct parallel downstream stages:\n- `layout_type`: \"fork_join\"\n- `has_rework`: false\n- `n_parallel_branches`: count of parallel branches\n- `lanes`: role \"entry\" (diverging stage), roles \"parallel\" (one lane per parallel branch), role \"exit\" (converging or exit stage).\n\n### 3. `linear`\nEvery stage has at most one forward target. No splits, no loops.\n- `layout_type`: \"linear\"\n- `has_rework`: false\n- `n_parallel_branches`: 0\n- `lanes`: `[{\"role\": \"main\", \"stage_ids\": [<all stage_ids in order>]}]`\n\n### 4. `parallel_independent`\nDisjoint independent lines with no shared stages.\n\n## EXAMPLES\n\n### Example 1 (rework loop):\nStages:\n  - stage_cut -> stage_weld\n  - stage_weld -> stage_inspect\n  - stage_inspect -> stage_weld (20%)\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_cut\", \"stage_weld\", \"stage_inspect\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_weld\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 2 (self-retry loop):\nStages:\n  - stage_test -> stage_test (15%), stage_pack (85%)\n  - stage_pack -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"loop\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_test\", \"stage_pack\"]},\n    {\"role\": \"loop_back\", \"stage_ids\": [\"stage_test\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": true,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 3 (linear):\nStages:\n  - stage_a -> stage_b\n  - stage_b -> stage_c\n  - stage_c -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"linear\",\n  \"lanes\": [\n    {\"role\": \"main\", \"stage_ids\": [\"stage_a\", \"stage_b\", \"stage_c\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 0\n}\n```\n\n### Example 4 (fork_join):\nStages:\n  - stage_entry -> stage_branch1 (50%), stage_branch2 (50%)\n  - stage_branch1 -> stage_exit\n  - stage_branch2 -> stage_exit\n  - stage_exit -> EXIT\nOutput:\n```json\n{\n  \"layout_type\": \"fork_join\",\n  \"lanes\": [\n    {\"role\": \"entry\", \"stage_ids\": [\"stage_entry\"]},\n    {\"role\": \"parallel\", \"stage_ids\": [\"stage_branch1\", \"stage_branch2\"]},\n    {\"role\": \"exit\", \"stage_ids\": [\"stage_exit\"]}\n  ],\n  \"flow_direction\": \"left_to_right\",\n  \"has_rework\": false,\n  \"n_parallel_branches\": 2\n}\n```\n",
+  "results": [
+    {
+      "test_id": "tc01_single_stage",
+      "category": "linear",
+      "difficulty": "easy",
+      "description": "Single-server M/M/1 workstation (base linear centering)",
+      "model": "qwen2.5:7b",
+      "latency_sec": 0.0,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_processing"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "deterministic_single_stage",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Processing_queue",
+          "x": 370,
+          "y": 150,
+          "label": "Queue\nProcessing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Processing_service",
+          "x": 730,
+          "y": 150,
+          "label": "Processing",
+          "resource": "machines",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "deterministic_single_stage"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc02_tandem_2stage",
+      "category": "linear",
+      "difficulty": "easy",
+      "description": "2-stage sequential tandem line: Drilling -> Milling",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.01,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_drilling",
+              "stage_milling"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "rule_based",
+        "_is_fallback": true
+      },
+      "event_position_df": [
+        {
+          "event": "Drilling_queue",
+          "x": 257,
+          "y": 150,
+          "label": "Queue\nDrilling",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Drilling_service",
+          "x": 446,
+          "y": 150,
+          "label": "Drilling",
+          "resource": "drill_press",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Milling_queue",
+          "x": 687,
+          "y": 150,
+          "label": "Queue\nMilling",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Milling_service",
+          "x": 876,
+          "y": 150,
+          "label": "Milling",
+          "resource": "milling_machine",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        }
+      ],
+      "error": null,
+      "total_score": 95,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 10
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": false,
+            "source": "rule_based_fallback"
+          },
+          "ok": false
+        }
+      }
+    },
+    {
+      "test_id": "tc03_tandem_3stage",
+      "category": "linear",
+      "difficulty": "medium",
+      "description": "3-stage Jackson tandem: Rough Machining -> Finishing -> Quality Inspection",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.02,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_rough",
+              "stage_finishing",
+              "stage_inspection"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Rough Machining_queue",
+          "x": 165,
+          "y": 150,
+          "label": "Queue\nRough Machining",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Rough Machining_service",
+          "x": 337,
+          "y": 150,
+          "label": "Rough Machining",
+          "resource": "rough_machines",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Finishing_queue",
+          "x": 494,
+          "y": 150,
+          "label": "Queue\nFinishing",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Finishing_service",
+          "x": 624,
+          "y": 150,
+          "label": "Finishing",
+          "resource": "finish_machines",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Quality Inspection_queue",
+          "x": 718,
+          "y": 150,
+          "label": "Queue\nQuality Inspection",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Quality Inspection_service",
+          "x": 911,
+          "y": 150,
+          "label": "Quality Inspection",
+          "resource": "inspectors",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc04_paint_shop_4stage",
+      "category": "linear",
+      "difficulty": "medium",
+      "description": "4-stage sequential paint shop: Prep -> Primer -> Paint -> Drying",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.06,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_prep",
+              "stage_primer",
+              "stage_paint",
+              "stage_drying"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Surface Prep_queue",
+          "x": 132,
+          "y": 150,
+          "label": "Queue\nSurface Prep",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Surface Prep_service",
+          "x": 283,
+          "y": 150,
+          "label": "Surface Prep",
+          "resource": "prep_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Primer Application_queue",
+          "x": 313,
+          "y": 150,
+          "label": "Queue\nPrimer Application",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Primer Application_service",
+          "x": 498,
+          "y": 150,
+          "label": "Primer Application",
+          "resource": "primer_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Top Coat Paint_queue",
+          "x": 548,
+          "y": 150,
+          "label": "Queue\nTop Coat Paint",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Top Coat Paint_service",
+          "x": 713,
+          "y": 150,
+          "label": "Top Coat Paint",
+          "resource": "paint_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83c\udfa8"
+        },
+        {
+          "event": "Drying Oven_queue",
+          "x": 784,
+          "y": 150,
+          "label": "Queue\nDrying Oven",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Drying Oven_service",
+          "x": 928,
+          "y": 150,
+          "label": "Drying Oven",
+          "resource": "dryers",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2668\ufe0f"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 8,
+            "actual": 8,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    },
+    {
+      "test_id": "tc05_long_pipeline_6stage",
+      "category": "linear",
+      "difficulty": "hard",
+      "description": "6-stage extended assembly line (stress tests horizontal canvas bounds)",
+      "model": "qwen2.5:7b",
+      "latency_sec": 1.24,
+      "topology_descriptor": {
+        "layout_type": "linear",
+        "lanes": [
+          {
+            "role": "main",
+            "stage_ids": [
+              "stage_stamping",
+              "stage_subassembly",
+              "stage_welding",
+              "stage_main_assembly",
+              "stage_quality",
+              "stage_packaging"
+            ]
+          }
+        ],
+        "flow_direction": "left_to_right",
+        "has_rework": false,
+        "n_parallel_branches": 0,
+        "_source": "llm",
+        "_is_fallback": false
+      },
+      "event_position_df": [
+        {
+          "event": "Stamping_queue",
+          "x": 120,
+          "y": 150,
+          "label": "Queue\nStamping",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Stamping_service",
+          "x": 228,
+          "y": 150,
+          "label": "Stamping",
+          "resource": "stamping_press",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\u2699\ufe0f"
+        },
+        {
+          "event": "Subassembly_queue",
+          "x": 258,
+          "y": 150,
+          "label": "Queue\nSubassembly",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Subassembly_service",
+          "x": 372,
+          "y": 150,
+          "label": "Subassembly",
+          "resource": "subassembly_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd27"
+        },
+        {
+          "event": "Welding_queue",
+          "x": 402,
+          "y": 150,
+          "label": "Queue\nWelding",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Welding_service",
+          "x": 515,
+          "y": 150,
+          "label": "Welding",
+          "resource": "welding_robots",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83e\udd16"
+        },
+        {
+          "event": "Main Assembly_queue",
+          "x": 545,
+          "y": 150,
+          "label": "Queue\nMain Assembly",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Main Assembly_service",
+          "x": 658,
+          "y": 150,
+          "label": "Main Assembly",
+          "resource": "main_assembly_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd27"
+        },
+        {
+          "event": "Quality Scan_queue",
+          "x": 688,
+          "y": 150,
+          "label": "Queue\nQuality Scan",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Quality Scan_service",
+          "x": 802,
+          "y": 150,
+          "label": "Quality Scan",
+          "resource": "quality_scanners",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udd0d"
+        },
+        {
+          "event": "Packaging_queue",
+          "x": 832,
+          "y": 150,
+          "label": "Queue\nPackaging",
+          "resource": NaN,
+          "event_type": "queue",
+          "direction": "left",
+          "resource_icon": NaN
+        },
+        {
+          "event": "Packaging_service",
+          "x": 945,
+          "y": 150,
+          "label": "Packaging",
+          "resource": "packaging_stations",
+          "event_type": "resource_use",
+          "direction": "left",
+          "resource_icon": "\ud83d\udce6"
+        }
+      ],
+      "error": null,
+      "total_score": 100,
+      "pass": true,
+      "dim_scores": {
+        "topology_classification": 25,
+        "collision_and_clearance": 25,
+        "flow_direction_and_ordering": 20,
+        "canvas_boundaries": 15,
+        "event_position_df_schema": 15
+      },
+      "score_details": {
+        "topology_classification": {
+          "layout_type": {
+            "expected": "linear",
+            "actual": "linear",
+            "pass": true
+          },
+          "has_rework": {
+            "expected": false,
+            "actual": false,
+            "pass": true
+          },
+          "n_parallel_branches": {
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+          },
+          "lane_partitioning": {
+            "missing_stage_ids": [],
+            "total_lanes": 1,
+            "pass": true
+          }
+        },
+        "collision_and_clearance": {
+          "station_overlaps": [],
+          "queue_station_overlaps": [],
+          "clearance_violations": [],
+          "ok": true
+        },
+        "flow_direction_and_ordering": {
+          "monotonicity_violations": [],
+          "queue_placement_violations": [],
+          "parallel_overlap_violations": [],
+          "ok": true
+        },
+        "canvas_boundaries": {
+          "out_of_bounds_count": 0,
+          "violations": [],
+          "pass": true
+        },
+        "event_position_df_schema": {
+          "columns": {
+            "pass": true
+          },
+          "row_count": {
+            "expected": 12,
+            "actual": 12,
+            "pass": true
+          },
+          "no_fallback": {
+            "pass": true,
+            "source": "llm"
+          },
+          "ok": true
+        }
+      }
+    }
+  ]
+}

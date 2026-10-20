@@ -1,0 +1,191 @@
+{
+  "id": "tc09_asymmetric_branches",
+  "agent": "spatial",
+  "category": "branching",
+  "difficulty": "hard",
+  "description": "Asymmetric parallel branches: Dispatch -> {Express, (Standard -> Customs)} -> Shipping",
+  "simulation_ir": {
+    "system_name": "Logistics Hub Sorting",
+    "description": "Dispatch splits into express (single hop) or international standard (two hops) before final shipping.",
+    "entities": {
+      "name": "Package",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": {
+        "mean_interarrival": 5.0
+      }
+    },
+    "resources": [
+      {
+        "name": "dispatch_sorters",
+        "label": "sorter",
+        "icon": "⚙️",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "express_lanes",
+        "label": "express",
+        "icon": "⚡",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "standard_lanes",
+        "label": "standard",
+        "icon": "🚚",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "customs_officers",
+        "label": "customs",
+        "icon": "📋",
+        "capacity": 1,
+        "type": "standard"
+      },
+      {
+        "name": "shipping_docks",
+        "label": "dock",
+        "icon": "🚢",
+        "capacity": 1,
+        "type": "standard"
+      }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_dispatch",
+        "name": "Dispatch Sorting",
+        "resource": "dispatch_sorters",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 2.0
+        },
+        "next_stages": [
+          "stage_express",
+          "stage_standard"
+        ],
+        "routing_probabilities": [
+          0.4,
+          0.6
+        ]
+      },
+      {
+        "stage_id": "stage_express",
+        "name": "Express Processing",
+        "resource": "express_lanes",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 3.0
+        },
+        "next_stages": [
+          "stage_shipping"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_standard",
+        "name": "Standard Processing",
+        "resource": "standard_lanes",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 5.0
+        },
+        "next_stages": [
+          "stage_customs"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_customs",
+        "name": "Customs Inspection",
+        "resource": "customs_officers",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 6.0
+        },
+        "next_stages": [
+          "stage_shipping"
+        ],
+        "routing_probabilities": [
+          1.0
+        ]
+      },
+      {
+        "stage_id": "stage_shipping",
+        "name": "Shipping Dock",
+        "resource": "shipping_docks",
+        "queue_direction": "left",
+        "service_distribution": "constant",
+        "service_params": {
+          "value": 4.0
+        },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1200.0,
+      "time_unit": "minutes",
+      "random_seed": 42
+    }
+  },
+  "expected_topology": {
+    "layout_type": "fork_join",
+    "has_rework": false,
+    "n_parallel_branches": 2,
+    "required_roles": [
+      "entry",
+      "parallel",
+      "exit"
+    ]
+  },
+  "expected_geometry": {
+    "min_stations": 5,
+    "max_stations": 5,
+    "flow_order": [
+      [
+        "stage_dispatch",
+        "stage_express"
+      ],
+      [
+        "stage_dispatch",
+        "stage_standard"
+      ],
+      [
+        "stage_standard",
+        "stage_customs"
+      ],
+      [
+        "stage_customs",
+        "stage_shipping"
+      ],
+      [
+        "stage_express",
+        "stage_shipping"
+      ]
+    ],
+    "distinct_y_pairs": [
+      [
+        "stage_express",
+        "stage_standard"
+      ]
+    ]
+  },
+  "checks": {
+    "topology_classification": true,
+    "collision_and_clearance": true,
+    "flow_direction": true,
+    "canvas_boundaries": true,
+    "event_position_df_schema": true,
+    "no_fallback": true
+  }
+}

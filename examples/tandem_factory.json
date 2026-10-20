@@ -1,0 +1,53 @@
+{
+  "system_name": "3-Stage Tandem CNC Manufacturing Line",
+  "description": "Jackson tandem network with 3 sequential CNC workstations. This is a benchmark system where theoretical steady-state queue lengths can be computed independently per station using Burke's theorem.",
+  "entities": {
+    "name": "Workpiece",
+    "arrival_distribution": "exponential",
+    "arrival_params": { "mean_interarrival": 5.0 }
+  },
+  "resources": [
+    { "name": "station_a_machines", "label": "CNC-A", "capacity": 1, "type": "standard" },
+    { "name": "station_b_machines", "label": "CNC-B", "capacity": 1, "type": "standard" },
+    { "name": "station_c_machines", "label": "CNC-C", "capacity": 1, "type": "standard" }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_a",
+      "name": "Rough Machining",
+      "resource": "station_a_machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": { "mean": 4.0 },
+      "next_stages": ["stage_b"],
+      "routing_probabilities": [1.0]
+    },
+    {
+      "stage_id": "stage_b",
+      "name": "Finishing",
+      "resource": "station_b_machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": { "mean": 3.5 },
+      "next_stages": ["stage_c"],
+      "routing_probabilities": [1.0]
+    },
+    {
+      "stage_id": "stage_c",
+      "name": "Quality Inspection",
+      "resource": "station_c_machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": { "mean": 4.5 },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 1000.0,
+    "time_unit": "minutes",
+    "warm_up_period": 100.0,
+    "random_seed": 42,
+    "num_runs": 30
+  }
+}

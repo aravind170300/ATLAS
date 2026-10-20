@@ -1,0 +1,33 @@
+{
+  "id": "tc11_breakdown",
+  "agent": "coder",
+  "category": "manufacturing",
+  "difficulty": "hard",
+  "source": "SimPy Official Docs — Machine Shop with breakdown and repair",
+  "ir_file": "eval/test_cases/coder/ir/tc11_breakdown_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "Machining_queue",
+      "Machining_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 5
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "Machine breakdown with PreemptiveResource. Hardest test. Scored on runs_without_error only effectively."
+}

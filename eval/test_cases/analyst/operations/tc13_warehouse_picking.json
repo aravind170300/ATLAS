@@ -1,0 +1,62 @@
+{
+  "id": "tc13_warehouse_picking",
+  "category": "operations",
+  "difficulty": "medium",
+  "source": "Warehouse DES pattern — triangular service time distribution (Law & Kelton, Simulation Modeling and Analysis, 4th ed., Ch. 6)",
+  "source_url": "https://www.mheducation.com/highered/product/simulation-modeling-analysis-law/M9780073401331.html",
+  "source_params": {
+    "inter_arrival_time": 6.0,
+    "pick_time_min": 3.0,
+    "pick_time_mode": 5.0,
+    "pick_time_max": 8.0,
+    "num_pickers": 1,
+    "sim_duration": 480.0
+  },
+  "nl_prompt": "A warehouse order picking station receives customer orders every 6 minutes on average following a Poisson process. A single picker processes each order with a picking time following a triangular distribution: minimum 3 minutes, most likely 5 minutes, and maximum 8 minutes. Simulate one 8-hour shift (480 minutes).",
+  "expected_ir": {
+    "system_name": "Warehouse Picking Station",
+    "description": "Single-picker warehouse order fulfilment station. Orders arrive Poisson (mean IAT 6 min). Picking time triangular(3, 5, 8) min.",
+    "entities": {
+      "name": "Order",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 6.0 }
+    },
+    "resources": [
+      { "name": "pickers", "label": "picker", "icon": "👨‍🏭", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_picking",
+        "name": "Order Picking",
+        "resource": "pickers",
+        "queue_direction": "left",
+        "service_distribution": "triangular",
+        "service_params": { "min": 3.0, "mode": 5.0, "max": 8.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 480.0,
+      "time_unit": "minutes",
+      "warm_up_period": 0.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 6.0,
+      "stages.0.service_params.min": 3.0,
+      "stages.0.service_params.mode": 5.0,
+      "stages.0.service_params.max": 8.0
+    },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Key challenge: 'minimum 3 minutes, most likely 5 minutes, maximum 8 minutes' -> triangular distribution with all three params (min, mode, max). Mean service = (3+5+8)/3 = 5.33 min. rho = 5.33/6 = 0.889. Stable but highly loaded."
+}

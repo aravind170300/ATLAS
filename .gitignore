@@ -1,0 +1,41 @@
+# ==============================================================================
+# ATLAS: Python / Streamlit Git Ignore Configuration
+# ==============================================================================
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Caches and Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environment Variables & API Keys
+.env
+*.env
+!.env.example
+
+# Local Streamlit user secrets
+.streamlit/secrets.toml
+
+# OS & Editor Metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

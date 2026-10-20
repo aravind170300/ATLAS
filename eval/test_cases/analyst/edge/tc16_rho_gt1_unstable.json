@@ -1,0 +1,59 @@
+{
+  "id": "tc16_rho_gt1_unstable",
+  "category": "edge",
+  "difficulty": "hard",
+  "source": "Deliberate unstable queue scenario (rho > 1) — used to test IR warning generation",
+  "source_url": null,
+  "source_params": {
+    "inter_arrival_time": 1.0,
+    "service_mean": 1.2,
+    "rho": 1.2
+  },
+  "nl_prompt": "A single CNC machine processes parts that arrive every 1 minute on average following a Poisson process. Each part takes an average of 1.2 minutes to machine (exponentially distributed). Simulate for 500 minutes.",
+  "expected_ir": {
+    "system_name": "CNC Machining Station",
+    "description": "Single-machine station. rho = 1.2 — UNSTABLE. Parts arrive faster than they can be processed.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 1.0 }
+    },
+    "resources": [
+      { "name": "machines", "label": "machine", "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_machining",
+        "name": "Machining",
+        "resource": "machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 1.2 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "warm_up_period": 0.0,
+      "random_seed": 42
+    },
+    "warnings": ["Stage 'Machining' is unstable: ρ = 1.200 ≥ 1.0"]
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 1.0,
+      "stages.0.service_params.mean": 1.2
+    },
+    "capacity_exact": { "resources.0.capacity": 1 },
+    "warnings_present": true,
+    "domain_checks": ["resource_capacity_positive"]
+  },
+  "notes": "rho = 1.2/1.0 = 1.2 >= 1.0 -> IR must emit a stability warning. The _add_stability_warnings() method in analyst_agent.py should catch this. Test passes if: (1) IR is structurally valid, (2) warnings list is non-empty, (3) params are correctly extracted."
+}

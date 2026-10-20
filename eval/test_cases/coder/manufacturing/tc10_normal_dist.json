@@ -1,0 +1,39 @@
+{
+  "id": "tc10_normal_dist",
+  "agent": "coder",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "SimPy Official Docs — simplified Machine Shop with normal service",
+  "ir_file": "eval/test_cases/coder/ir/tc10_normal_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Job_arrival",
+      "CNC Machining_queue",
+      "CNC Machining_service",
+      "Job_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 20,
+    "service_distribution_check": {
+      "stage_event": "CNC Machining_service",
+      "distribution": "normal",
+      "expected_mean": 8.0,
+      "tolerance_pct": 30
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "5-machine CNC workshop. Normal distribution service times."
+}

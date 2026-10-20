@@ -1,0 +1,42 @@
+{
+  "system_name": "Parallel CNC Lathe Cell",
+  "description": "M/G/2 turning cell: 2 parallel CNC lathes. Parts arrive Poisson (mean IAT 12 min). Lathe service time uniform(8, 12) min.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 12.0
+    }
+  },
+  "resources": [
+    {
+      "name": "cnc_lathes",
+      "label": "lathe",
+      "icon": "⚙️",
+      "capacity": 2,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_turning",
+      "name": "CNC Turning",
+      "resource": "cnc_lathes",
+      "queue_direction": "left",
+      "service_distribution": "uniform",
+      "service_params": {
+        "min": 8.0,
+        "max": 12.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 800.0,
+    "time_unit": "minutes",
+    "warm_up_period": 80.0,
+    "random_seed": 42
+  }
+}

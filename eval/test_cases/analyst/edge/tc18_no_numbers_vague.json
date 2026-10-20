@@ -1,0 +1,59 @@
+{
+  "id": "tc18_no_numbers_vague",
+  "category": "edge",
+  "difficulty": "hard",
+  "source": "Maximally vague NL test — no numeric parameters whatsoever (tests full default fallback)",
+  "source_url": null,
+  "source_params": {
+    "expected_defaults": {
+      "mean_interarrival": 2.0,
+      "service_mean": 1.5,
+      "capacity": 1,
+      "duration": 500.0
+    }
+  },
+  "nl_prompt": "A factory has a machine that processes incoming parts.",
+  "expected_ir": {
+    "system_name": "Factory Machine",
+    "description": "A factory has a machine that processes incoming parts.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 2.0 }
+    },
+    "resources": [
+      { "name": "machines", "label": "machine", "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_processing",
+        "name": "Processing",
+        "resource": "machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 1.5 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 500.0,
+      "time_unit": "minutes",
+      "warm_up_period": 50.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "schema_valid": true,
+    "no_stub": true,
+    "defaults_applied": {
+      "entities.arrival_params.mean_interarrival": 2.0,
+      "stages.0.service_params.mean": 1.5,
+      "resources.0.capacity": 1,
+      "simulation_config.duration": 500.0
+    },
+    "domain_checks": ["resource_capacity_positive"]
+  },
+  "notes": "CRITICAL EDGE CASE: The shortest possible valid NL prompt. No numbers, no distributions, no stage names. The agent must NOT crash or return _stub=True. It should return a structurally valid IR entirely filled with defaults from _repair_ir(). This tests robustness of the fallback chain."
+}

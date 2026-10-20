@@ -1,0 +1,41 @@
+{
+  "system_name": "Bottleneck Production Machine",
+  "description": "Single-machine bottleneck. Parts arrive Poisson (IAT 2 min), service exp(1.9 min). rho=0.95.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 2.0
+    }
+  },
+  "resources": [
+    {
+      "name": "machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_machining",
+      "name": "Machining",
+      "resource": "machines",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 1.9
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 1000.0,
+    "time_unit": "minutes",
+    "warm_up_period": 100.0,
+    "random_seed": 42
+  }
+}

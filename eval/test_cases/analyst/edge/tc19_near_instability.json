@@ -1,0 +1,61 @@
+{
+  "id": "tc19_near_instability",
+  "category": "edge",
+  "difficulty": "hard",
+  "source": "Near-saturation M/M/1 queue (rho = 0.95) — tests stability warning threshold boundary",
+  "source_url": null,
+  "source_params": {
+    "inter_arrival_time": 2.0,
+    "service_mean": 1.9,
+    "rho": 0.95,
+    "capacity": 1
+  },
+  "nl_prompt": "A bottleneck machine in a production line receives parts every 2 minutes on average following a Poisson process. Processing takes an average of 1.9 minutes (exponentially distributed). There is only one machine. Simulate for 1000 minutes.",
+  "expected_ir": {
+    "system_name": "Bottleneck Production Machine",
+    "description": "Single-machine bottleneck station. Parts arrive Poisson (IAT 2 min), service exp(1.9 min). rho = 0.95 — near-stable, no warning triggered.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 2.0 }
+    },
+    "resources": [
+      { "name": "machines", "label": "machine", "icon": "⚙️", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_machining",
+        "name": "Machining",
+        "resource": "machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 1.9 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1000.0,
+      "time_unit": "minutes",
+      "warm_up_period": 100.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 2.0,
+      "stages.0.service_params.mean": 1.9
+    },
+    "capacity_exact": { "resources.0.capacity": 1 },
+    "warnings_absent": true,
+    "schema_valid": true,
+    "no_stub": true,
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Boundary test for stability warning. rho = 1.9/2.0 = 0.95 < 1.0 -> NO warning should be in the IR (warnings list should be absent or empty). Contrasts with TC16 where rho = 1.2 triggers a warning. Tests that the model correctly extracts 1.9 (not rounding to 2.0)."
+}

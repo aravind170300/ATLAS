@@ -1,0 +1,43 @@
+{
+  "id": "tc06_tandem_2stage",
+  "agent": "coder",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "FactorySimPy — tandem 2-stage pipeline",
+  "ir_file": "eval/test_cases/coder/ir/tc06_tandem2_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "Drilling_queue",
+      "Drilling_service",
+      "Milling_queue",
+      "Milling_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 10,
+    "stage_order_check": {
+      "entity_must_visit_in_order": [
+        "Drilling_queue",
+        "Drilling_service",
+        "Milling_queue",
+        "Milling_service"
+      ]
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "2-stage tandem. Every entity must visit Drilling then Milling in order."
+}

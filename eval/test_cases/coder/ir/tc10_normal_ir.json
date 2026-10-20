@@ -1,0 +1,42 @@
+{
+  "system_name": "CNC Workshop",
+  "description": "5-machine CNC workshop. Jobs arrive Poisson (mean IAT 2 min). Normal distribution service.",
+  "entities": {
+    "name": "Job",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 2.0
+    }
+  },
+  "resources": [
+    {
+      "name": "cnc_machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 5,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_machining",
+      "name": "CNC Machining",
+      "resource": "cnc_machines",
+      "queue_direction": "left",
+      "service_distribution": "normal",
+      "service_params": {
+        "mean": 8.0,
+        "std": 1.5
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 2000.0,
+    "time_unit": "minutes",
+    "warm_up_period": 200.0,
+    "random_seed": 42
+  }
+}

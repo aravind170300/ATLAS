@@ -1,0 +1,64 @@
+{
+  "system_name": "Multi-Resource Cell",
+  "description": "Two-stage system with differently-named resources at each stage.",
+  "entities": {
+    "name": "Widget",
+    "icon": "📦",
+    "arrival_distribution": "exponential",
+    "arrival_params": {
+      "mean_interarrival": 3.0
+    }
+  },
+  "resources": [
+    {
+      "name": "grinders",
+      "label": "grinder",
+      "icon": "⚙️",
+      "capacity": 2,
+      "type": "standard"
+    },
+    {
+      "name": "polishers",
+      "label": "polisher",
+      "icon": "⚙️",
+      "capacity": 1,
+      "type": "standard"
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_grinding",
+      "name": "Grinding",
+      "resource": "grinders",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 2.0
+      },
+      "next_stages": [
+        "stage_polishing"
+      ],
+      "routing_probabilities": [
+        1.0
+      ]
+    },
+    {
+      "stage_id": "stage_polishing",
+      "name": "Polishing",
+      "resource": "polishers",
+      "queue_direction": "left",
+      "service_distribution": "exponential",
+      "service_params": {
+        "mean": 1.5
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 600.0,
+    "time_unit": "minutes",
+    "warm_up_period": 60.0,
+    "random_seed": 42
+  }
+}

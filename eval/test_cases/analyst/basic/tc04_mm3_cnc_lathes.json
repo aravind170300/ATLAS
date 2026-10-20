@@ -1,0 +1,61 @@
+{
+  "id": "tc04_mm3_cnc_lathes",
+  "category": "basic",
+  "difficulty": "easy",
+  "source": "Kleinrock, Queueing Systems Vol. I: Theory (1975), Section 4.2 — M/M/c Queue",
+  "source_url": "https://www.wiley.com/en-us/Queueing+Systems%2C+Volume+1%3A+Theory-p-9780471491101",
+  "source_params": {
+    "lambda": 0.2,
+    "mu": 0.0833,
+    "mean_interarrival": 5.0,
+    "mean_service": 12.0,
+    "c": 3,
+    "rho": 0.8
+  },
+  "nl_prompt": "A machining cell has 3 identical CNC lathes running in parallel. Raw parts arrive every 5 minutes on average following a Poisson process. Processing on each lathe takes an average of 12 minutes (exponentially distributed). Simulate for 1000 minutes.",
+  "expected_ir": {
+    "system_name": "CNC Lathe Cell",
+    "description": "M/M/3 machining cell. Parts arrive Poisson (mean IAT 5 min), served on any of 3 identical CNC lathes (exp mean 12 min). System utilisation rho = 0.80.",
+    "entities": {
+      "name": "Part",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 5.0 }
+    },
+    "resources": [
+      { "name": "cnc_lathes", "label": "lathe", "icon": "⚙️", "capacity": 3, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_turning",
+        "name": "CNC Turning",
+        "resource": "cnc_lathes",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 12.0 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1000.0,
+      "time_unit": "minutes",
+      "warm_up_period": 100.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 5.0,
+      "stages.0.service_params.mean": 12.0
+    },
+    "capacity_exact": { "resources.0.capacity": 3 },
+    "topology": { "num_stages": 1, "num_resources": 1 },
+    "domain_checks": ["resource_capacity_positive", "stable_queue"]
+  },
+  "notes": "Key test: extract capacity=3 from '3 identical CNC lathes running in parallel'. M/M/3 system. rho = (1/5) / (3 * 1/12) = 12/15 = 0.80. Stable. Must use a single resource with capacity=3, NOT three separate resources."
+}

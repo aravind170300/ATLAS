@@ -1,0 +1,23 @@
+{
+  "id": "tc12_stub_fallback",
+  "agent": "coder",
+  "category": "edge",
+  "difficulty": "easy",
+  "source": "Template fallback test — _stub=True output",
+  "ir_file": "eval/test_cases/coder/ir/tc01_mm1_ir.json",
+  "stub_inject": true,
+  "expected_events": {
+    "required_event_names": [],
+    "required_event_types": [],
+    "min_entities": 0
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": false,
+    "event_log_schema": false,
+    "event_coverage": false,
+    "statistical_sanity": false,
+    "no_stub": false
+  },
+  "notes": "Injects _stub=True result. Only syntax_valid should score. Tests stub detection."
+}

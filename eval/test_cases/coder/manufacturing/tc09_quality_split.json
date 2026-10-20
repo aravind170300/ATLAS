@@ -1,0 +1,40 @@
+{
+  "id": "tc09_quality_split",
+  "agent": "coder",
+  "category": "manufacturing",
+  "difficulty": "hard",
+  "source": "Operations Research — probabilistic routing in manufacturing",
+  "ir_file": "eval/test_cases/coder/ir/tc09_split_ir.json",
+  "expected_events": {
+    "required_event_names": [
+      "Part_arrival",
+      "Quality Inspection_queue",
+      "Quality Inspection_service",
+      "Part_departure"
+    ],
+    "required_event_types": [
+      "arrival",
+      "queue",
+      "resource_use_start",
+      "resource_use_end",
+      "departure"
+    ],
+    "min_entities": 10,
+    "branching_check": {
+      "downstream_queue_events": [
+        "Packaging_queue",
+        "Rework_queue"
+      ],
+      "at_least_one_must_appear": true
+    }
+  },
+  "checks": {
+    "syntax_valid": true,
+    "runs_without_error": true,
+    "event_log_schema": true,
+    "event_coverage": true,
+    "statistical_sanity": true,
+    "no_stub": true
+  },
+  "notes": "Probabilistic 80/20 routing. Both Packaging and Rework queues must appear."
+}

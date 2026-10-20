@@ -1,0 +1,48 @@
+{
+  "system_name": "Machine Shop",
+  "description": "10-machine shop with breakdowns. Normal service, single repairman.",
+  "entities": {
+    "name": "Part",
+    "icon": "📦",
+    "arrival_distribution": "constant",
+    "arrival_params": {
+      "value": 0.1
+    }
+  },
+  "resources": [
+    {
+      "name": "machines",
+      "label": "machine",
+      "icon": "⚙️",
+      "capacity": 10,
+      "type": "preemptive",
+      "breakdown": {
+        "mean_time_to_failure": 300.0,
+        "repair_distribution": "constant",
+        "repair_time": 30.0,
+        "repairman_capacity": 1
+      }
+    }
+  ],
+  "stages": [
+    {
+      "stage_id": "stage_machining",
+      "name": "Machining",
+      "resource": "machines",
+      "queue_direction": "left",
+      "service_distribution": "normal",
+      "service_params": {
+        "mean": 10.0,
+        "std": 2.0
+      },
+      "next_stages": [],
+      "routing_probabilities": []
+    }
+  ],
+  "simulation_config": {
+    "duration": 1440.0,
+    "time_unit": "minutes",
+    "warm_up_period": 0.0,
+    "random_seed": 42
+  }
+}

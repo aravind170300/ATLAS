@@ -1,0 +1,96 @@
+{
+  "id": "tc07_tandem_3stage_cnc",
+  "category": "manufacturing",
+  "difficulty": "medium",
+  "source": "FactorySimPy — 3-stage Jackson tandem network (Source→M1→M2→M3→Sink). Burke's theorem applies: each stage behaves independently as M/M/1.",
+  "source_url": "https://factorysimpy.github.io/FactorySimPy/examples/",
+  "source_params": {
+    "inter_arrival_time": 6.0,
+    "stage_1_mean": 4.0,
+    "stage_2_mean": 3.5,
+    "stage_3_mean": 4.5,
+    "topology": "jackson_tandem"
+  },
+  "nl_prompt": "A 3-stage CNC machining line processes workpieces sequentially through rough machining (average 4 minutes, exponential), finishing (average 3.5 minutes, exponential), and quality inspection (average 4.5 minutes, exponential). Workpieces arrive every 6 minutes on average following a Poisson process. Each stage has one machine. Simulate for 1000 minutes.",
+  "expected_ir": {
+    "system_name": "3-Stage CNC Machining Line",
+    "description": "Jackson tandem network: Rough Machining → Finishing → Quality Inspection. Workpieces arrive Poisson (mean IAT 6 min). Single machine at each stage.",
+    "entities": {
+      "name": "Workpiece",
+      "icon": "📦",
+      "arrival_distribution": "exponential",
+      "arrival_params": { "mean_interarrival": 6.0 }
+    },
+    "resources": [
+      { "name": "rough_machines",      "label": "rough_cnc",  "icon": "⚙️", "capacity": 1, "type": "standard" },
+      { "name": "finishing_machines",  "label": "finish_cnc", "icon": "⚙️", "capacity": 1, "type": "standard" },
+      { "name": "inspection_stations", "label": "inspector",  "icon": "🔍", "capacity": 1, "type": "standard" }
+    ],
+    "stages": [
+      {
+        "stage_id": "stage_rough",
+        "name": "Rough Machining",
+        "resource": "rough_machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 4.0 },
+        "next_stages": ["stage_finishing"],
+        "routing_probabilities": [1.0]
+      },
+      {
+        "stage_id": "stage_finishing",
+        "name": "Finishing",
+        "resource": "finishing_machines",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 3.5 },
+        "next_stages": ["stage_inspection"],
+        "routing_probabilities": [1.0]
+      },
+      {
+        "stage_id": "stage_inspection",
+        "name": "Quality Inspection",
+        "resource": "inspection_stations",
+        "queue_direction": "left",
+        "service_distribution": "exponential",
+        "service_params": { "mean": 4.5 },
+        "next_stages": [],
+        "routing_probabilities": []
+      }
+    ],
+    "simulation_config": {
+      "duration": 1000.0,
+      "time_unit": "minutes",
+      "warm_up_period": 100.0,
+      "random_seed": 42
+    }
+  },
+  "checks": {
+    "exact_match": [
+      "entities.arrival_distribution",
+      "stages.0.service_distribution",
+      "stages.1.service_distribution",
+      "stages.2.service_distribution"
+    ],
+    "numeric_approx": {
+      "entities.arrival_params.mean_interarrival": 6.0,
+      "stages.0.service_params.mean": 4.0,
+      "stages.1.service_params.mean": 3.5,
+      "stages.2.service_params.mean": 4.5
+    },
+    "topology": {
+      "num_stages": 3,
+      "num_resources": 3,
+      "stage_0_next": ["stage_finishing"],
+      "stage_1_next": ["stage_inspection"],
+      "stage_2_next": []
+    },
+    "routing": {
+      "stages.0.routing_probabilities": [1.0],
+      "stages.1.routing_probabilities": [1.0],
+      "stages.2.routing_probabilities": []
+    },
+    "domain_checks": ["resource_capacity_positive", "stable_queue", "routing_sums_to_one"]
+  },
+  "notes": "3-stage Jackson network. Utilisation: rho_rough=4/6=0.667, rho_finish=3.5/6=0.583, rho_inspect=4.5/6=0.75. All stable. Bottleneck is inspection. This is similar to the existing tandem_factory.json example with adjusted parameters (IAT=6 instead of 5)."
+}
